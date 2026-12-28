@@ -46,6 +46,7 @@ pipeline_tag: text-generation
 
 A lightweight, open-weight **Sri Lanka expert LLM** fine-tuned on **`unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit`** (Apache 2.0) to answer questions about Sri Lanka's history, geography, cuisine, culture, festivals, religions, UNESCO landmarks, wildlife, languages, society, economy, and governance **purely from model weights — with zero tool calling or web search**.
 
+- **Creator & Contributor:** **Shimrith Shaila** ([GitHub `@Shimrith-Raj`](https://github.com/Shimrith-Raj) · [Hugging Face `@shimmyyyyyyy`](https://huggingface.co/shimmyyyyyyy))
 - **Source Code, Dataset & Colab Notebook:** [https://github.com/Shimrith-Raj/SRI-LANKA-GPT](https://github.com/Shimrith-Raj/SRI-LANKA-GPT)
 - **Hardware Footprint:** Runs locally on a **4 GB VRAM GPU** (~1.86 GB VRAM used in 4-bit + `bfloat16` adapter).
 
