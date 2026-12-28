@@ -16,7 +16,7 @@
 [![VRAM](https://img.shields.io/badge/Inference%20VRAM-1.86%20GB-8B5CF6?style=flat-square)](#-quick-start)
 [![Eval Leakage](https://img.shields.io/badge/Eval%20Leakage-0%25-059669?style=flat-square)](#-dataset-files)
 [![Corpus License](https://img.shields.io/badge/Corpus-CC%20BY--SA%204.0%20%7C%20Public%20Domain-64748B?style=flat-square)](#-attribution--license)
-[![Creator](https://img.shields.io/badge/Creator-Shimrith%20Shaila-D97706?style=flat-square&logo=github&logoColor=white)](https://github.com/Shimrith-Raj)
+[![Creator](https://img.shields.io/badge/Creator-Shimrith%20Raj-D97706?style=flat-square&logo=github&logoColor=white)](https://github.com/Shimrith-Raj)
 
 </div>
 
@@ -220,7 +220,7 @@ python scripts/upload_to_hf.py
 
 ## 👤 Creator & Contributor
 
-- **Shimrith Shaila** — *Creator, Dataset Curator & Lead Contributor*
+- **Shimrith Raj** — *Creator, Dataset Curator & Lead Contributor*
   - GitHub: [**`@Shimrith-Raj`**](https://github.com/Shimrith-Raj)
   - Hugging Face: [**`@shimmyyyyyyy`**](https://huggingface.co/shimmyyyyyyy)
 
@@ -236,5 +236,5 @@ python scripts/upload_to_hf.py
 
 <div align="center">
 <br/>
-<sub>Created by <a href="https://github.com/Shimrith-Raj"><b>Shimrith Shaila</b></a> with ❤️ for Sri Lanka · Open-weight, offline, and free for everyone to explore.</sub>
+<sub>Created by <a href="https://github.com/Shimrith-Raj"><b>Shimrith Raj</b></a> with ❤️ for Sri Lanka · Open-weight, offline, and free for everyone to explore.</sub>
 </div>
