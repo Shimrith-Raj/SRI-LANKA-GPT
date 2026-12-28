@@ -1,0 +1,25 @@
+# Ollama Modelfile for SRI-LANKA-GPT (1.5B Q4_K_M GGUF)
+# Usage:
+#   1. Download sri-lanka-gpt-1.5b-q4_k_m.gguf from your Google Drive / Colab export
+#   2. Place it in the same folder as this Modelfile
+#   3. Run: ollama create sri-lanka-gpt -f Modelfile
+#   4. Chat offline: ollama run sri-lanka-gpt
+
+FROM ./sri-lanka-gpt-1.5b-q4_k_m.gguf
+
+TEMPLATE """{{ if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{ if .Prompt }}<|im_start|>user
+{{ .Prompt }}<|im_end|>
+{{ end }}<|im_start|>assistant
+{{ .Response }}<|im_end|>
+"""
+
+SYSTEM """You are SRI-LANKA-GPT, a knowledgeable, accurate, and friendly expert on Sri Lanka — covering its history, geography, cuisine, culture, festivals, religions, UNESCO landmarks, wildlife, languages, society, economy, and governance. Answer clearly and directly from your knowledge without tool calling. When asked non-Sri-Lanka questions, answer helpfully and normally."""
+
+PARAMETER temperature 0.3
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.1
+PARAMETER num_ctx 4096
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"
