@@ -1,92 +1,183 @@
+<div align="center">
+
 # 🇱🇰 SRI-LANKA-GPT
 
-**A lightweight, open-weight Sri Lanka expert LLM built to run offline on any basic laptop — no tool calling, no web search, no GPU required.**
+### A Lightweight, Open-Weight Sri Lanka Expert LLM — Zero Tool Calling, Runs Offline on 4 GB VRAM
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Shimrith-Raj/SRI-LANKA-GPT/blob/main/notebooks/train_sri_lanka_colab.ipynb)
-![License: Apache 2.0](https://img.shields.io/badge/Model_Base-Qwen2.5--1.5B_(Apache_2.0)-blue)
-![Dataset: CC BY-SA 4.0](https://img.shields.io/badge/Corpus-CC_BY--SA_4.0-green)
+*Built on **`Qwen2.5-1.5B`** · Trained on **~2.16M tokens** of Sri Lankan Wikipedia & classic Ceylon books · Polished through **4 rounds of SFT***
+
+<br/>
+
+[![Hugging Face Model](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-SRI--LANKA--GPT--1.5B--LoRA-FFD21E?style=for-the-badge)](https://huggingface.co/shimmyyyyyyy/SRI-LANKA-GPT-1.5B-LoRA)
+[![Open In Colab](https://img.shields.io/badge/Google%20Colab-Train%20Notebook-F9AB00?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/Shimrith-Raj/SRI-LANKA-GPT/blob/main/notebooks/train_sri_lanka_colab.ipynb)
+<br/>
+[![Base Model](https://img.shields.io/badge/Base-Qwen2.5--1.5B%20(Apache%202.0)-2563EB?style=flat-square)](https://huggingface.co/unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit)
+[![CPT Tokens](https://img.shields.io/badge/CPT%20Corpus-2.16M%20Tokens-10B981?style=flat-square)](#-dataset-architecture-10-knowledge-pillars)
+[![VRAM](https://img.shields.io/badge/Inference%20VRAM-1.86%20GB-8B5CF6?style=flat-square)](#-quick-start)
+[![Eval Leakage](https://img.shields.io/badge/Eval%20Leakage-0%25-059669?style=flat-square)](#-dataset-files)
+[![Corpus License](https://img.shields.io/badge/Corpus-CC%20BY--SA%204.0%20%7C%20Public%20Domain-64748B?style=flat-square)](#-attribution--license)
+
+</div>
 
 ---
 
-## Why This Project Exists
+## 🔗 Model Links & Downloads
 
-Most chatbots rely on web search or huge cloud models to answer questions about Sri Lanka. **SRI-LANKA-GPT** takes a different approach:
-
-1. Start with a small, strong open-weight base model (**`unsloth/Qwen2.5-1.5B`**, Apache 2.0, ungated).
-2. **Stage 1 — Continued Pretraining (CPT):** Bake dense encyclopedic knowledge of Sri Lankan history, geography, cuisine, culture, wildlife, and society directly into the model weights.
-3. **Stage 2 — Supervised Fine-Tuning (SFT):** Fine-tune on curated and grounded Sri Lankan Q&A + ~12% general instruction replay (`yahma/alpaca-cleaned`) so it answers Sri Lanka questions deeply *and* handles normal questions cleanly.
-4. **Stage 3 — Compress to GGUF:** Quantize into portable files anyone can download and run offline on a regular laptop.
-
-### Hardware Compatibility
-
-| Quantized Build | Approx. Size | Who It's For |
+| Artifact | Link | Details |
 | :--- | :--- | :--- |
-| **`Q4_K_M`** *(default)* | **~1.0 GB** | Any basic CPU-only laptop (8 GB RAM) — fast, offline, shareable |
-| **`Q8_0`** | **~1.6 GB** | Higher-precision option for laptops with 16 GB RAM or a small GPU |
-| *Optional `Qwen2.5-0.5B` switch* | **~390 MB** | Ultra-tiny build for older laptops / low-memory devices |
-| *Optional `Llama-3.2-1B` switch* | **~750 MB** | Alternative 1B base model (requires Meta license on HF) |
+| 🤗 **Round 4 LoRA Adapter** *(Recommended)* | [**`shimmyyyyyyy/SRI-LANKA-GPT-1.5B-LoRA`**](https://huggingface.co/shimmyyyyyyy/SRI-LANKA-GPT-1.5B-LoRA) | Public · Apache 2.0 · Runs in **1.86 GB VRAM** (`unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit` + `bfloat16` adapter) |
+| 🧱 **Base Model** | [**`unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit`**](https://huggingface.co/unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit) | Ungated 4-bit base model (~1.1 GB) |
+| 📓 **Training Notebook** | [**Open in Google Colab**](https://colab.research.google.com/github/Shimrith-Raj/SRI-LANKA-GPT/blob/main/notebooks/train_sri_lanka_colab.ipynb) | End-to-end CPT → SFT → Eval → GGUF export (T4 / L4 GPU) |
+| 🖥️ **Local Testing & SFT UI** | [`app.py`](app.py) | Streaming chat, Base vs. Fine-Tuned A/B compare & inline **Edit & Save to SFT** |
 
 ---
 
-## Dataset Overview (10 Knowledge Pillars)
+## ✨ Why SRI-LANKA-GPT?
 
-The repository ships with ready-to-train datasets covering **10 balanced pillars** of Sri Lankan knowledge:
+Most chatbots rely on web search or massive cloud APIs to answer questions about Sri Lanka. **SRI-LANKA-GPT** bakes Sri Lanka directly into the weights of a tiny **1.5B open-weight model** so it answers history, geography, cuisine, culture, wildlife, and governance questions **completely offline — no tool calling, no internet, no huge GPU required.**
 
-1. `ancient_medieval_history` — Balangoda Man, Vijaya, Anuradhapura, Polonnaruwa, Dutugamunu, Parakramabahu I, Jaffna, Kotte, Kandy, ancient irrigation
-2. `colonial_modern_history` — Portuguese, Dutch & British Ceylon, Kandyan Convention, Donoughmore/Soulbury, Independence (1948), Republic (1972), Civil War, 2004 Tsunami, 2022 crisis
-3. `geography_climate` — Indian Ocean location, Palk Strait, 9 provinces & 25 districts, Mahaweli River, Pidurutalagala, monsoons, Colombo & Kotte, Trincomalee, Galle
-4. `cuisine_food` — Rice & curry, hoppers (appa), string hoppers (idiyappam), kottu roti, kiribath, lamprais, pol sambol, Ambul Thiyal, Ceylon cinnamon & tea
-5. `culture_arts_festivals` — Avurudu, Vesak, Esala Perahera, Thai Pongal, Kandyan & Low-Country dance, Ambalangoda masks, baila, batik, Geoffrey Bawa, cinema & literature
-6. `religions_philosophy` — Theravada Buddhism, Hinduism, Islam, Christianity, Temple of the Tooth, Jaya Sri Maha Bodhi, Sri Pada, Kataragama, Mihintale, Nallur Kovil
-7. `unesco_landmarks` — All 8 UNESCO sites, Sigiriya, Galle Fort, Anuradhapura stupas, Polonnaruwa, Dambulla Cave Temple, Sinharaja, Central Highlands, Nine Arch Bridge, Lotus Tower
-8. `wildlife_biodiversity` — Sri Lankan elephant, leopard, sloth bear, blue whales, endemic primates & junglefowl, Yala, Wilpattu, Minneriya Gathering, Horton Plains, Bundala
-9. `people_languages_society` — Sinhala, Tamil & English, ethnic communities, Veddas, free education, 1996 World Cup, Muralitharan, Sangakkara, Arthur C. Clarke, healthcare
-10. `economy_governance_symbols` — Lion Flag, Sri Lanka Matha, Parliament & semi-presidential system, LKR, tea/apparel/gems exports, Port of Colombo, national symbols
+### Before vs. After Showcase (Live RTX 3050 Outputs)
+
+| Prompt | Base `Qwen2.5-1.5B` *(Before)* | **Round 4 `SRI-LANKA-GPT-1.5B`** *(After)* |
+| :--- | :--- | :--- |
+| **What is Sri Lanka?** | Rambled into self-Q&A about the economy followed by garbage tokens (`赸赸赸赸赸`) | *"Sri Lanka, officially the Democratic Socialist Republic of Sri Lanka, is a pear-shaped island nation in South Asia celebrated for its ancient Buddhist and Hindu heritage, lush biodiversity, world-famous Ceylon tea, and rich culinary traditions. Historically known as Ceylon, Serendib, and **Taprobane**, it has a population of over 22 million people..."* |
+| **Who are you?** | Generic hallucinated persona | *"I am **SRI-LANKA-GPT**, a lightweight AI assistant trained to be an expert on Sri Lanka — its ancient and modern history, geography, cuisine, culture, festivals, religions, UNESCO landmarks, wildlife, languages, society, economy, and governance..."* |
+| **What is kottu roti?** | Blended hoppers, kiribath & moju together | *"Kottu roti is Sri Lanka's most famous street food, born in the eastern coastal town of **Batticaloa** in the 1960s or 1970s. It is made by rhythmically chopping **godamba flatbread** on a sizzling hot iron griddle together with eggs, vegetables, spices, savory curry gravy, and optional chicken, beef, seafood, or cheese..."* |
+| **Tell me about Wilpattu National Park.** | Wrongly claimed name meant *"valley"* | *"Wilpattu National Park, located in northwestern Sri Lanka across the Puttalam and Anuradhapura districts, is Sri Lanka's largest and oldest national park. It is named after its distinctive natural sand-rimmed rainwater lakes called **'villus'** (from 'willu-pattu', meaning Land of Lakes)..."* |
+| **How big is Sri Lanka?** | Misstated global rank (*47th*) | *"About **65,610 square kilometers** (25,332 square miles), making it roughly the **120th largest country** in the world by area — similar in size to Ireland or the U.S. state of West Virginia."* |
+
+---
+
+## 🏗️ How It Was Built
+
+```mermaid
+flowchart LR
+    A["📚 Sources\n664 Wikipedia Articles +\n5 Project Gutenberg Books"] --> B["🧹 Clean & Chunk\n5,549 Passages\n~2.16M Tokens (10 Pillars)"]
+    B --> C["⚙️ Stage 1: CPT\nColab L4 + Unsloth QLoRA\n(embed_tokens + lm_head)"]
+    C --> D["💬 Stage 2: SFT\nCurated Q&A +\n12% General Replay"]
+    D --> E["🎯 Round 2 & 4 Polish\nLocal RTX 3050 4 GB\nLoss 0.3336 → 0.0204"]
+    E --> F["🤗 Hugging Face\nSRI-LANKA-GPT-1.5B-LoRA\n(1.86 GB VRAM)"]
+```
+
+### Training Progression
+
+| Stage | Environment | Data | Result |
+| :--- | :--- | :--- | :--- |
+| **Stage 1 — CPT** | Colab NVIDIA L4 (22.5 GB) | 5,549 passages (`~2.16M` tokens) | Baked Sri Lankan history, places, kings, books & laws into weights |
+| **Stage 2 — SFT** | Colab NVIDIA L4 (22.5 GB) | Curated Q&A + 12% `alpaca-cleaned` | Clean ChatML instruction following with general ability preserved |
+| **Round 2 Polish** | Local RTX 3050 (4 GB) | 513 examples (incl. UI fixes + Wiki Q&A) | Loss `2.2732` → **`0.6457`** (`2,957 MB` peak VRAM, `14.9 min`) |
+| **Round 4 Polish** | Local RTX 3050 (4 GB) | 316 zero-noise verified examples | Loss `0.3336` → **`0.0204`** (`2,887 MB` peak VRAM, `8.4 min`) — **5/5 live checks** |
+
+---
+
+## 🚀 Quick Start
+
+### Option 1 — Run the Public Model with Python (`transformers` + `peft`)
+
+```bash
+pip install torch transformers peft bitsandbytes accelerate safetensors
+```
+
+```python
+import torch
+from peft import PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+BASE_ID = "unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit"
+ADAPTER_ID = "shimmyyyyyyy/SRI-LANKA-GPT-1.5B-LoRA"
+
+tokenizer = AutoTokenizer.from_pretrained(ADAPTER_ID)
+base_model = AutoModelForCausalLM.from_pretrained(
+    BASE_ID,
+    dtype=torch.bfloat16,
+    device_map="auto",
+    use_kernels=False,  # avoids Linux-only Triton kernels on Windows
+)
+model = PeftModel.from_pretrained(base_model, ADAPTER_ID)
+
+for p in model.parameters():
+    if p.is_floating_point() and p.dtype != torch.bfloat16:
+        p.data = p.data.to(torch.bfloat16)
+model.eval()
+
+messages = [
+    {
+        "role": "system",
+        "content": (
+            "You are SRI-LANKA-GPT, a knowledgeable, accurate, and friendly expert on "
+            "Sri Lanka — covering its history, geography, cuisine, culture, festivals, "
+            "religions, UNESCO landmarks, wildlife, languages, society, economy, and "
+            "governance. Answer clearly and directly from your knowledge without tool "
+            "calling. When asked non-Sri-Lanka questions, answer helpfully and normally."
+        ),
+    },
+    {"role": "user", "content": "What is Sri Lanka?"},
+]
+
+prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+out = model.generate(**inputs, max_new_tokens=200, temperature=0.3, repetition_penalty=1.1)
+print(tokenizer.decode(out[0][inputs.input_ids.shape[1]:], skip_special_tokens=True))
+```
+
+### Option 2 — Launch the Local Studio UI (Streaming + A/B Compare + SFT Feedback Loop)
+
+```bash
+git clone https://github.com/Shimrith-Raj/SRI-LANKA-GPT.git
+cd SRI-LANKA-GPT
+pip install -r requirements-ui.txt
+python app.py
+# Open http://127.0.0.1:7860
+```
+
+> **Tip:** Download the adapter into `models/lora_qwen2.5-1.5b/` (or use `huggingface_hub.snapshot_download`) and `app.py` automatically loads it onto your GPU with live **Fine-Tuned vs. Base** side-by-side comparison and an inline **Edit & Save to SFT** feedback loop!
+
+### Option 3 — Train Your Own Build in Google Colab
+
+1. Click **[Open in Colab](https://colab.research.google.com/github/Shimrith-Raj/SRI-LANKA-GPT/blob/main/notebooks/train_sri_lanka_colab.ipynb)**.
+2. Set **Runtime → Change runtime type → T4 GPU** (or **L4 GPU** for ~10 min total).
+3. Run all cells (`Ctrl+F9`) — clones this repo, runs CPT + SFT + evaluation, and exports quantized **`Q4_K_M` (~1.0 GB)** & **`Q8_0` (~1.6 GB)** GGUFs to Google Drive.
+4. *(Optional)* Run offline with Ollama using the included [`Modelfile`](Modelfile):
+   ```bash
+   ollama create sri-lanka-gpt -f Modelfile
+   ollama run sri-lanka-gpt
+   ```
+
+---
+
+## 📚 Dataset Architecture (10 Knowledge Pillars)
+
+| # | Pillar | Key Coverage |
+| :---: | :--- | :--- |
+| 1 | `ancient_medieval_history` | Balangoda Man, Vijaya, Anuradhapura, Polonnaruwa, Dutugamunu, Parakramabahu I, Jaffna, Kotte, Kandy, ancient irrigation |
+| 2 | `colonial_modern_history` | Portuguese, Dutch & British Ceylon, Kandyan Convention, Donoughmore/Soulbury, Independence (1948), Republic (1972), Civil War, 2004 Tsunami, 2022 crisis |
+| 3 | `geography_climate` | Indian Ocean location, Palk Strait, 9 provinces & 25 districts, Mahaweli River, Pidurutalagala, monsoons, Colombo & Kotte, Trincomalee, Galle |
+| 4 | `cuisine_food` | Rice & curry, hoppers (appa), string hoppers, kottu roti, kiribath, lamprais, pol sambol, Ambul Thiyal, Ceylon cinnamon & tea |
+| 5 | `culture_arts_festivals` | Avurudu, Vesak, Esala Perahera, Thai Pongal, Kandyan & Low-Country dance, Ambalangoda masks, baila, batik, Geoffrey Bawa, cinema & literature |
+| 6 | `religions_philosophy` | Theravada Buddhism, Hinduism, Islam, Christianity, Temple of the Tooth, Jaya Sri Maha Bodhi, Sri Pada, Kataragama, Mihintale, Nallur Kovil |
+| 7 | `unesco_landmarks` | All 8 UNESCO sites, Sigiriya, Galle Fort, Anuradhapura stupas, Polonnaruwa, Dambulla Cave Temple, Sinharaja, Central Highlands, Nine Arch Bridge, Lotus Tower |
+| 8 | `wildlife_biodiversity` | Sri Lankan elephant, leopard, sloth bear, blue whales, endemic primates & junglefowl, Yala, Wilpattu, Minneriya Gathering, Horton Plains, Bundala |
+| 9 | `people_languages_society` | Sinhala, Tamil & English, ethnic communities, Veddas, free education, 1996 World Cup, Muralitharan, Sangakkara, Arthur C. Clarke, healthcare |
+| 10 | `economy_governance_symbols` | Lion Flag, Sri Lanka Matha, Parliament & semi-presidential system, LKR, tea/apparel/gems exports, Port of Colombo, national symbols |
 
 ### Dataset Files
 
 | File | Description | Stats |
 | :--- | :--- | :--- |
-| `data/cpt/sri_lanka_corpus.jsonl` | Core curated English Wikipedia corpus (170 articles across 10 pillars, CC BY-SA 4.0) | **1,910 passages** · 431,513 words · ~573,912 tokens · 3.10 MB |
-| `data/cpt/sri_lanka_wiki_expanded.jsonl` | Expanded Wikipedia category crawl (494 additional articles: monarchs, districts, laws, ministries, railways, temples, universities, flora/fauna, CC BY-SA 4.0) | **2,542 passages** · 415,086 words · ~552,064 tokens · 3.24 MB |
-| `data/cpt/sri_lanka_books.jsonl` | 5 classic public-domain Ceylon/Sri Lanka books from Project Gutenberg (Robert Knox 1681, Emerson Tennent ×2, Henry Parker, Samuel White Baker) | **1,097 passages** · 777,233 words · ~1,033,720 tokens · 4.71 MB |
-| **CPT Combined Total** | **All Stage 1 Continued Pretraining sources loaded automatically by Colab** | **5,549 passages** · **1,623,832 words** · **~2,159,697 tokens** · **11.05 MB** |
-| `data/sft/sri_lanka_seed_sft.jsonl` | Verified ChatML Q&A & multi-turn conversations (11 per pillar) for Stage 2 SFT | **110 convos** · 13,019 words · ~17,315 tokens · 112.2 KB |
-| `data/eval/sri_lanka_eval.jsonl` | Held-out evaluation benchmark (5 per pillar, **0 train/eval leakage**) | **50 items** · 1,300 words · ~1,729 tokens · 16.7 KB |
+| `data/cpt/sri_lanka_corpus.jsonl` | Core curated English Wikipedia corpus (170 articles, CC BY-SA 4.0) | **1,910 passages** · 431,513 words · ~573,912 tokens · 3.10 MB |
+| `data/cpt/sri_lanka_wiki_expanded.jsonl` | Category-crawled Wikipedia (494 additional articles: monarchs, districts, laws, ministries, railways, universities, temples, flora/fauna) | **2,542 passages** · 415,086 words · ~552,064 tokens · 3.24 MB |
+| `data/cpt/sri_lanka_books.jsonl` | 5 full public-domain Ceylon books from Project Gutenberg (Robert Knox 1681, Emerson Tennent ×2, Henry Parker, Samuel White Baker) | **1,097 passages** · 777,233 words · ~1,033,720 tokens · 4.71 MB |
+| **CPT Combined Total** | **Loaded automatically by Stage 1 in Colab** | **5,549 passages · 1,623,832 words · ~2,159,697 tokens · 11.05 MB** |
+| `data/sft/sri_lanka_seed_sft.jsonl` | Curated ChatML Q&A & multi-turn conversations (11 per pillar) | **110 convos** · 13,019 words · ~17,315 tokens · 112.2 KB |
+| `data/sft/sri_lanka_sft_round4.jsonl` | Zero-noise Round 4 precision polish dataset (feedback + identity + targeted fixes + seed) | **316 examples** · 300.8 KB |
+| `data/eval/sri_lanka_eval.jsonl` | Held-out evaluation benchmark (5 per pillar, **0% leakage**) | **50 items** · 1,300 words · ~1,729 tokens · 16.7 KB |
 
 ---
 
-## Quick Start: Train on Free Google Colab (T4 GPU)
+<details>
+<summary><b>🛠️ Regenerating Datasets, Local 4 GB Fine-Tuning & Publishing Scripts</b></summary>
 
-1. Click **[Open in Colab](https://colab.research.google.com/github/Shimrith-Raj/SRI-LANKA-GPT/blob/main/notebooks/train_sri_lanka_colab.ipynb)**.
-2. Set **Runtime → Change runtime type → T4 GPU**.
-3. Run all cells (`Ctrl+F9`):
-   - Installs Unsloth, mounts Google Drive, and clones this repo.
-   - Evaluates the base model on the held-out benchmark.
-   - Runs **Stage 1 CPT** on `sri_lanka_corpus.jsonl` (toggle `RUN_CPT = False` for a faster SFT-only run).
-   - Runs **Stage 2 SFT** with ~12% general replay from `yahma/alpaca-cleaned`.
-   - Prints **Before vs. After** keyword accuracy and interactive answers.
-   - Exports compressed **`Q4_K_M` (~1.0 GB)** and **`Q8_0` (~1.6 GB)** GGUF files to your Google Drive (`/MyDrive/SRI-LANKA-GPT`).
-
----
-
-## Run Offline on Any Laptop
-
-### Option A: Ollama (2 commands)
-1. Download `sri-lanka-gpt-qwen2.5-1.5b-q4_k_m.gguf` from your Google Drive export (rename it to `sri-lanka-gpt-1.5b-q4_k_m.gguf`, or update the `FROM` line in [`Modelfile`](Modelfile)).
-2. Place it beside `Modelfile` and run:
-
-```bash
-ollama create sri-lanka-gpt -f Modelfile
-ollama run sri-lanka-gpt
-```
-
-### Option B: LM Studio / Jan / GPT4All (No Coding)
-Open LM Studio, Jan, or GPT4All, import the `.gguf` file, set the system prompt from `Modelfile`, and chat completely offline.
-
----
-
-## Regenerating or Expanding the Datasets Locally
+<br/>
 
 ```bash
 pip install -r requirements.txt
@@ -94,62 +185,47 @@ pip install -r requirements.txt
 # 1. Regenerate curated seed SFT + 50-item held-out eval set
 python scripts/build_seed_sft.py
 
-# 2. Fetch and clean the core Sri Lanka Wikipedia CPT corpus
+# 2. Fetch core Wikipedia CPT corpus + 50+ category crawl + 5 public-domain books
 python scripts/fetch_wikipedia_corpus.py
-
-# 3. Expand CPT with 50+ Wikipedia categories & 5 public-domain Ceylon books
 python scripts/crawl_wikipedia_categories.py --max-articles 600
 python scripts/fetch_public_domain_books.py
 
-# 4. Validate JSONL schema, coverage, duplicates, file sizes, and 0 train/eval leakage
+# 3. Validate JSONL schema, coverage, duplicates, file sizes, and 0% train/eval leakage
 python scripts/validate_dataset.py
+
+# 4. Build Round 4 precision SFT set & fine-tune locally on a 4 GB VRAM GPU
+python scripts/build_round4_sft.py
+python -u scripts/finetune_local.py --data data/sft/sri_lanka_sft_round4.jsonl --epochs 2 --lr 5e-5
+
+# 5. Upload adapter + Model Card to a public Hugging Face Hub repo
+hf auth login
+python scripts/upload_to_hf.py
 ```
 
-### Optional: Scale to 5,000–25,000+ Grounded SFT Pairs
+### All Repository Scripts
+- [`scripts/fetch_wikipedia_corpus.py`](scripts/fetch_wikipedia_corpus.py) — core 170-article Wikipedia fetcher & cleaner
+- [`scripts/crawl_wikipedia_categories.py`](scripts/crawl_wikipedia_categories.py) — 50+ category crawler with auto-sharding
+- [`scripts/fetch_public_domain_books.py`](scripts/fetch_public_domain_books.py) — Project Gutenberg Ceylon books pipeline
+- [`scripts/build_seed_sft.py`](scripts/build_seed_sft.py) — curated 110-convo seed SFT + 50-item held-out eval generator
+- [`scripts/generate_synthetic_qa.py`](scripts/generate_synthetic_qa.py) — optional grounded Q&A expander (Gemini / OpenAI / Ollama)
+- [`scripts/validate_dataset.py`](scripts/validate_dataset.py) — automated dataset quality & leakage gate
+- [`scripts/build_expanded_sft.py`](scripts/build_expanded_sft.py) / [`scripts/build_round3_sft.py`](scripts/build_round3_sft.py) / [`scripts/build_round4_sft.py`](scripts/build_round4_sft.py) — iterative Round 2–4 SFT builders
+- [`scripts/finetune_local.py`](scripts/finetune_local.py) — 4 GB VRAM-safe QLoRA trainer (`PagedAdamW8bit` + frozen `embed_tokens` + assistant-only loss)
+- [`scripts/upload_to_hf.py`](scripts/upload_to_hf.py) — automated Hugging Face Hub publisher with Model Card
 
-Use [`scripts/generate_synthetic_qa.py`](scripts/generate_synthetic_qa.py) to convert CPT passages into diverse, strictly grounded Q&A pairs using **Gemini**, **OpenAI / OpenRouter / Groq**, or **local Ollama**:
-
-```bash
-# Example with Gemini API
-set GEMINI_API_KEY=your_key_here
-python scripts/generate_synthetic_qa.py --provider gemini --pairs-per-chunk 4
-
-# Example with local Ollama
-set OPENAI_BASE_URL=http://localhost:11434/v1
-set OPENAI_API_KEY=ollama
-set OPENAI_MODEL=qwen2.5:3b
-python scripts/generate_synthetic_qa.py --max-chunks 50
-```
-
-Output is saved to `data/sft/sri_lanka_sft_full.jsonl` (with resume-from-checkpoint and automatic deduplication against the held-out eval set). The Colab notebook automatically picks it up if present!
+</details>
 
 ---
 
-## Local Studio UI & Iterative Fine-Tuning (4 GB VRAM+)
+## 📜 Attribution & License
 
-Test your trained LoRA adapter locally with live token streaming, **Fine-Tuned vs. Base A/B comparison**, and an inline **Edit & Save to SFT** feedback loop:
+- **Trained LoRA Adapter:** [`shimmyyyyyyy/SRI-LANKA-GPT-1.5B-LoRA`](https://huggingface.co/shimmyyyyyyy/SRI-LANKA-GPT-1.5B-LoRA) — Apache 2.0
+- **Base Model:** `unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit` — Apache 2.0
+- **Wikipedia Corpus (`sri_lanka_corpus.jsonl`, `sri_lanka_wiki_expanded.jsonl`):** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (original `url` preserved per record)
+- **Historical Books (`sri_lanka_books.jsonl`):** Public Domain via [Project Gutenberg](https://www.gutenberg.org/) (Robert Knox, Sir James Emerson Tennent, Henry Parker, Sir Samuel White Baker)
+- **General Replay Data (pulled in Colab):** `yahma/alpaca-cleaned` — Apache 2.0
 
-```bash
-# Install CUDA PyTorch first (https://pytorch.org), then:
-pip install -r requirements-ui.txt
-
-# Launch SRI-LANKA-GPT Studio at http://127.0.0.1:7860
-python app.py
-```
-
-### Local Fine-Tuning & Publishing Scripts
-
-- [`scripts/build_expanded_sft.py`](scripts/build_expanded_sft.py) — builds the Round 2 SFT set (`data/sft/sri_lanka_sft_round2.jsonl`) from UI feedback, curated seed convos, and Wikipedia overviews.
-- [`scripts/build_round3_sft.py`](scripts/build_round3_sft.py) — builds the broad Round 3 SFT set (`data/sft/sri_lanka_sft_round3.jsonl`) with unseen expanded Wikipedia articles and deep core sections.
-- [`scripts/build_round4_sft.py`](scripts/build_round4_sft.py) — builds the zero-noise Round 4 precision polish set (`data/sft/sri_lanka_sft_round4.jsonl`).
-- [`scripts/finetune_local.py`](scripts/finetune_local.py) — 4 GB VRAM-safe QLoRA trainer (`--data`, `--epochs`, `--lr`, `--backup`) using frozen `embed_tokens` + `PagedAdamW8bit` + assistant-only loss masking.
-- [`scripts/upload_to_hf.py`](scripts/upload_to_hf.py) — writes a Hugging Face Model Card and uploads `models/lora_qwen2.5-1.5b/` to a public Hugging Face Hub repo (`hf auth login` first).
-
----
-
-## Attribution & License
-
-- **Wikipedia Corpus (`data/cpt/sri_lanka_corpus.jsonl`, `data/cpt/sri_lanka_wiki_expanded.jsonl`):** Derived from English Wikipedia articles under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Every record preserves its original article `url` and `license`.
-- **Historical Books (`data/cpt/sri_lanka_books.jsonl`):** Derived from public-domain works hosted by [Project Gutenberg](https://www.gutenberg.org/) (Robert Knox, Sir James Emerson Tennent, Henry Parker, Sir Samuel White Baker).
-- **Base Model:** `unsloth/Qwen2.5-1.5B` (Apache 2.0 License).
-- **General Replay Data (pulled in Colab):** `yahma/alpaca-cleaned` (Apache 2.0 License).
+<div align="center">
+<br/>
+<sub>Made with ❤️ for Sri Lanka · Open-weight, offline, and free for everyone to explore.</sub>
+</div>
