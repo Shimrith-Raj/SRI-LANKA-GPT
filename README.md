@@ -125,6 +125,28 @@ Output is saved to `data/sft/sri_lanka_sft_full.jsonl` (with resume-from-checkpo
 
 ---
 
+## Local Studio UI & Iterative Fine-Tuning (4 GB VRAM+)
+
+Test your trained LoRA adapter locally with live token streaming, **Fine-Tuned vs. Base A/B comparison**, and an inline **Edit & Save to SFT** feedback loop:
+
+```bash
+# Install CUDA PyTorch first (https://pytorch.org), then:
+pip install -r requirements-ui.txt
+
+# Launch SRI-LANKA-GPT Studio at http://127.0.0.1:7860
+python app.py
+```
+
+### Local Fine-Tuning & Publishing Scripts
+
+- [`scripts/build_expanded_sft.py`](scripts/build_expanded_sft.py) — builds the Round 2 SFT set (`data/sft/sri_lanka_sft_round2.jsonl`) from UI feedback, curated seed convos, and Wikipedia overviews.
+- [`scripts/build_round3_sft.py`](scripts/build_round3_sft.py) — builds the broad Round 3 SFT set (`data/sft/sri_lanka_sft_round3.jsonl`) with unseen expanded Wikipedia articles and deep core sections.
+- [`scripts/build_round4_sft.py`](scripts/build_round4_sft.py) — builds the zero-noise Round 4 precision polish set (`data/sft/sri_lanka_sft_round4.jsonl`).
+- [`scripts/finetune_local.py`](scripts/finetune_local.py) — 4 GB VRAM-safe QLoRA trainer (`--data`, `--epochs`, `--lr`, `--backup`) using frozen `embed_tokens` + `PagedAdamW8bit` + assistant-only loss masking.
+- [`scripts/upload_to_hf.py`](scripts/upload_to_hf.py) — writes a Hugging Face Model Card and uploads `models/lora_qwen2.5-1.5b/` to a public Hugging Face Hub repo (`hf auth login` first).
+
+---
+
 ## Attribution & License
 
 - **Wikipedia Corpus (`data/cpt/sri_lanka_corpus.jsonl`, `data/cpt/sri_lanka_wiki_expanded.jsonl`):** Derived from English Wikipedia articles under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Every record preserves its original article `url` and `license`.

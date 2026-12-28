@@ -13,7 +13,9 @@ env/
 # Training outputs & large model binaries
 outputs/
 checkpoints/
+models/
 wandb/
+*.zip
 *.gguf
 *.bin
 *.safetensors
