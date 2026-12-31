@@ -10,7 +10,7 @@ process.chdir(__dirname);
     await ready();
     await seek(9.6);
     const e = SC[2].E, h = e.querySelector('.h'), c = e.querySelector('#pc');
-    h.innerHTML = 'I built SRI-LANKA-GPT.<br>Then <span class=y>this happened.</span>';
+    h.innerHTML = '<span style="font-size:97px">I built SRI-LANKA-GPT.</span><br>Then <span class=y>this happened.</span>';
     h.style.cssText += ';left:120px;top:212px;font-size:112px;line-height:.92';
     c.style.transform = 'scale(.9)';
     c.style.transformOrigin = '0 0';
