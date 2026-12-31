@@ -1,0 +1,10 @@
+[
+ {"id":"hook","start":0,"end":3,"text":"A few days ago, I posted a reel about a tiny AI I built about Sri Lanka."},
+ {"id":"post","start":3,"end":8,"text":"Then someone I really look up to shared it, and passed it on to the National AI Advisory Committee."},
+ {"id":"test","start":8,"end":14,"text":"So I did the one thing people would ask first. I tested it properly."},
+ {"id":"grid","start":14,"end":21,"text":"200{two hundred} questions it had never seen in training. Same questions, same rules, fully offline."},
+ {"id":"bars","start":21,"end":28,"text":"The original model got 54{fifty four} right. My newest version got 127.{one hundred and twenty seven}"},
+ {"id":"map","start":28,"end":35,"text":"It's not perfect. It still gets some facts confidently wrong, like putting the Nine Arch Bridge in Anuradhapura."},
+ {"id":"next","start":35,"end":41,"text":"So I'm not stopping. Next: more accuracy, and Sinhala and Tamil."},
+ {"id":"end","start":41,"end":45,"text":"Thank you, Asela sir. Let's keep building."}
+]

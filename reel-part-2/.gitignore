@@ -1,0 +1,6 @@
+build/
+out/
+# personal recordings and screenshots stay off the public repo
+assets/talking.*
+assets/voiceover.*
+assets/x_post.*
