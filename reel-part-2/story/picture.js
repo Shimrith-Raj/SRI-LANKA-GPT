@@ -16,6 +16,13 @@ process.chdir(__dirname);
     c.style.transformOrigin = '0 0';
     c.style.left = '120px';
     c.style.top = '450px';
+    // also highlight "A young Sri Lankan developer, Shimrith Raj," (x, y, width in post.png pixels)
+    for (const [x, y, w] of [[311, 224, 517], [14, 275, 223]]) {
+      const q = e.querySelector('.hl').cloneNode(true), i = q.querySelector('img');
+      Object.assign(q.style, { left: x + 'px', top: y + 'px', width: w + 'px' });
+      Object.assign(i.style, { left: -x + 'px', top: -y + 'px' });
+      e.querySelector('.hl').parentNode.append(q);
+    }
     e.querySelectorAll('.hl').forEach(q => q.style.clipPath = 'none');
     const t = document.createElement('div');
     t.className = 'ab';
