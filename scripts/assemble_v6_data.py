@@ -69,7 +69,12 @@ def main() -> int:
     ap.add_argument("--in", dest="in_dir", type=Path, required=True)
     ap.add_argument("--out-dir", type=Path, default=ROOT / "data")
     ap.add_argument("--facts", type=Path, default=ROOT / "data/facts/fact_bank.jsonl")
+    ap.add_argument("--drop-ids", type=Path, nargs="*", default=[],
+                    help="text files of item ids to drop (one per line), e.g. a data check's failed_ids.txt")
     args = ap.parse_args()
+    drop_ids: set[str] = set()
+    for p in args.drop_ids:
+        drop_ids |= {ln.strip() for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()}
 
     facts = {f["id"]: f for f in read_jsonl(args.facts)}
     verdicts = {r["id"]: r["verdict"] for r in read_jsonl(args.in_dir / "verify.jsonl")}
@@ -81,6 +86,10 @@ def main() -> int:
     failed = sum(verdicts.get(i["id"]) == "FAIL" for i in items)
     items = [i for i in items if verdicts.get(i["id"]) == "PASS"]
     print(f"Items: {len(items)} passed, {failed} failed, {unverified} unverified (both dropped)")
+    if drop_ids:
+        before = len(items)
+        items = [i for i in items if i["id"] not in drop_ids]
+        print(f"Dropped by --drop-ids: {before - len(items)} of {len(drop_ids)} listed ids")
     styles = {r["id"]: r["style"] for r in read_jsonl(args.in_dir / "rewrite.jsonl")}
 
     leak = LeakFilter()

@@ -190,3 +190,7 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - rewrite 15/15 (was 3/15), short_sft 14/15, pairs 11/15 (pairs were not regenerated; 2 of the 4 fails were already dropped by the teacher), false_premise 10/15. Overall 83.3% (was 56.7%).
   - Of the items the teacher kept (which are what trains), Helium failed 7 of 48 (15%, was 35%).
   - Remaining weak spot: false premises. Some are still real questions treated as false premises (Southern Province, Batticaloa vs Ampara). The FP set is small (371), so Helium could screen all of it.
+- **False-premise screen (2027-01-02):** Gemini Helium checked all 376 teacher-kept FP items (`dashboard/runs/datacheck_20270102_000738`, no Colab units): 257 pass, 119 fail. Failure types: 70 premise_not_corrected (real questions called false), 36 unsupported_claim, 7 wrong_entity_swap, others 6.
+  - A hand check of 8 random failures agreed with Helium every time. For example, "What is Ambalantota?" was answered "not a recognized place", and Wilpattu was called "not the correct name for Yala". Training on these would teach the model to deny real places.
+  - The 119 ids are in `data/eval/judge/v6/fp_helium_failed_ids.txt` and are dropped with `assemble_v6_data.py --drop-ids`. FP SFT is now **253 rows**, with none of the dropped ids in the CPT Q&A mix.
+  - The root cause is that confusers are real entities, so a swapped question is often a valid question. If more FP data is needed, generate premises from wrong attributes (a wrong date, place or builder) rather than a swapped entity name.
