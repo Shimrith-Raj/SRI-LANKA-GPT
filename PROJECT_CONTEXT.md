@@ -3,7 +3,7 @@
 **Last Updated:** 2027-01-01  
 **Active Directory:** `C:\Users\Studio RedPix\Desktop\Sri Lankan History Model V2`  
 **Live Local Studio UI:** `http://127.0.0.1:7861` (auto-detects `V4` vs `V5` adapter labels via `eval_summary_v{4,5}.json`)  
-**Current work:** V6, aiming for 90% on both models. Phase 0 (fair measurement) is in progress.  
+**Current work:** V6, aiming for 90% "fully correct" on both models. Phase 0 is nearly done (eval v3 pending); Phase 1 (knowledge data) has started.  
 **Latest trained:** V5 (Colab). The V5 adapters are not yet in `models/`, which still holds V4.  
 **GitHub:** https://github.com/Shimrith-Raj/SRI-LANKA-GPT (`main`). Commit and push after every step.  
 **Git History:** Preserved from V1 (`.git` intact inside V2)
@@ -13,12 +13,12 @@
 ## V6 goal and plan (started 2027-01-01)
 
 **Goal:** 90% for both `Qwen3-1.7B` and `Qwen3-4B-Instruct-2507`, on the old 200-question eval **and** a fresh 200-question eval v3 that is never tuned against. Grading is fair (shared keyword grader plus an AI judge). Dev-80 picks checkpoints only.
-**Decisions:** memory first. Lookup (RAG) is only a backup for the 1.7B if it falls short after V6.
+**Decisions:** memory first. Lookup (RAG) is only a backup for the 1.7B if it falls short after V6. **The 90% metric is "fully correct"**: the judge's CORRECT verdict, meaning no wrong claim in the answer, not just the main fact right (decided 2027-01-01). So Phase 1 adds short-answer training and Phase 2 penalises added claims.
 
 | Phase | What | Status |
 | :--- | :--- | :--- |
 | 0 | Fair measurement: shared grader, AI judge, eval v3, leak cleanup, honest V5 baseline | In progress (eval v3 pending) |
-| 1 | Knowledge data: fact bank, CPT with each fact rewritten 8–10 ways, confuser passages, about 350 false-premise items, concise answer style | Not started |
+| 1 | Knowledge data: fact bank, CPT with each fact rewritten 8–10 ways, confuser passages, about 350 false-premise items, **short answers with no padding** | In progress |
 | 2 | Trainer V6: full fine-tuning CPT, short SFT, RPO with confuser negatives, optional GRPO | Not started |
 | 3 | Train on Colab, judge on all 3 sets, decide | Not started |
 | 4 | Lookup backup for the 1.7B (BM25 + bge-small, RAFT training), only if needed | Not started |
@@ -46,6 +46,10 @@ Research basis (sources in the session research notes): Physics of LMs 3.1 (fact
 - `scripts/dedupe_eval_leaks.py`: removes training rows that near-duplicate eval/dev questions. It removed 23 rows. Rerun it after any rebuild. `build_master_sft.is_leaked` now has a difflib ≥ 0.8 check too.
 - Eval v1/v2: 5 aliases added; 5 rubrics fixed (`geography_001`, Jaffna `ancient_005`, `people_005`, `cuisine_005` kiribath, `core_078`).
 - `scripts/build_eval_v3.py` → `data/eval/sri_lanka_eval_v3.jsonl`: 200 fresh questions. Being built in a separate session.
+
+### Phase 1 progress
+
+- `scripts/build_fact_bank.py` → `data/facts/fact_bank.jsonl`: **1,960 facts** (deterministic; 42 leak drops against 480 eval/dev questions). Fields: `id, pillar, entity, entity_type, question, answer, short_answer, source, confusers`. Built from the curated bank, V5 gold, V3 cards, SFT master and politics SFT, never from eval/dev. Known gaps: 1,453 empty `short_answer` (mostly wiki/open-ended), 585 facts with fewer than 2 confusers, heuristic entity tags. The teacher-model step will normalise these.
 
 ---
 
