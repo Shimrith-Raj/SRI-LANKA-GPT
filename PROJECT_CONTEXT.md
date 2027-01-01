@@ -36,6 +36,7 @@ Research basis (sources in the session research notes): Physics of LMs 3.1 (fact
 - **Biggest finding:** the 4B usually knows the answer (89.5%), but 28% of its answers add an unasked false detail (wrong dates, invented battles, wrong districts). The 1.7B does the same, and also gets the core fact wrong far more often. Long answers padded with extras are now the main accuracy leak, on top of recall errors.
 - The judge (Sonnet) was hand-checked on 29 items by Opus: 29/29 agree on pass vs fail (`data/eval/judge/CALIBRATION.md`).
 - Dev-80 answers were never saved in the V5 reports, so dev-80 can't be rescored. V6 must save them.
+- Full write-up: `ACCURACY_REPORT_V5_JUDGED.md` (by set, category, pillar and answer length: 4B answers of 30 words or fewer are 68% fully correct, longer ones 40%).
 - Reports: `data/eval/reports/rescore_v5_grading_v6.json`, `judged_qwen3-{4b,1.7b}_v5.json`. Verdicts: `data/eval/judge/`.
 
 ### Phase 0 tools
@@ -114,4 +115,4 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
 - **`data/eval/`** — `sri_lanka_eval.jsonl` (`50`), `sri_lanka_eval_v2.jsonl` (`150`) (both got V6 alias and rubric fixes), `sri_lanka_eval_v3.jsonl` (`200`, fresh, never train on it), `judge/` (AI-judge batches, verdicts, calibration), `reports/`
 - **`scripts/`** — V5 expansion & pipeline (`v5_knowledge_expansion.py`, `build_v3_cpt.py`, `build_master_sft.py`, `build_dpo_pairs.py`, `validate_dataset.py`, `evaluate_model.py`, `train_colab_v5.py`, `build_colab_v5_notebook.py`)
 - **`notebooks/`** — `train_sri_lanka_v5_both.ipynb` (`0.74 MB`), `train_sri_lanka_v4_both.ipynb`, `train_sri_lanka_v3_both.ipynb`, `train_sri_lanka_l4.ipynb`
-- **Docs:** `README.md`, `ACCURACY_REPORT.md`, `V3_ACCURACY_RESEARCH.md`, `V5_ACCURACY_RESEARCH.md`, `PROJECT_CONTEXT.md`
+- **Docs:** `README.md`, `ACCURACY_REPORT_V5_JUDGED.md` (current honest baseline), `ACCURACY_REPORT.md`, `V3_ACCURACY_RESEARCH.md`, `V5_ACCURACY_RESEARCH.md`, `PROJECT_CONTEXT.md`
