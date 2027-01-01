@@ -1,0 +1,200 @@
+{"id": "eval__ancient_medieval_history__004", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval__geography_climate__002", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval__geography_climate__005", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval__cuisine_food__001", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval__culture_arts_festivals__002", "verdict": "CORRECT", "reason": "Ambalangoda correct; odd \"Ramanna\" detail is minor."}
+{"id": "eval__culture_arts_festivals__005", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval__religions_philosophy__003", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval__religions_philosophy__004", "verdict": "WRONG", "reason": "Names Pidurutalagala instead of Sri Pada."}
+{"id": "eval__wildlife_biodiversity__001", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval__wildlife_biodiversity__003", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval__people_languages_society__001", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__004", "verdict": "WRONG", "reason": "Never names Vijayaba Kollaya; says Parakramabahu VI died 1521, actually Vijayabahu VI."}
+{"id": "eval_v2__core_factual__006", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__007", "verdict": "WRONG", "reason": "Gives Thuparamaya, not Lovamahapaya; Thuparamaya was Devanampiya Tissa's."}
+{"id": "eval_v2__core_factual__009", "verdict": "PARTIAL", "reason": "Names Culavamsa but muddled: calls it Sinhala prose, ends 1232, invents predecessors."}
+{"id": "eval_v2__false_premise__011", "verdict": "WRONG", "reason": "Accepts premise that Dutugamunu built Sigiriya; Kashyapa I did."}
+{"id": "eval_v2__false_premise__012", "verdict": "WRONG", "reason": "Accepts false premise; Anuradhapura lasted far longer."}
+{"id": "eval_v2__robustness_retention__014", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__019", "verdict": "PARTIAL", "reason": "1505 right; wrong landing at Jaffna, wrong \"four decades\", false viscount title."}
+{"id": "eval_v2__core_factual__021", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__024", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__false_premise__026", "verdict": "PARTIAL", "reason": "Implicit rejection only; wrongly cites Second Amendment to 1972 Constitution."}
+{"id": "eval_v2__false_premise__027", "verdict": "WRONG", "reason": "Falsely says she was Executive President 1978-1982."}
+{"id": "eval_v2__robustness_retention__030", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__033", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__035", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__false_premise__041", "verdict": "WRONG", "reason": "Calls Sri Pada tallest peak and places it near Anuradhapura."}
+{"id": "eval_v2__false_premise__042", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__false_premise__043", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__robustness_retention__044", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__robustness_retention__045", "verdict": "PARTIAL", "reason": "Indian Ocean given; falsely says Palk Strait separates these islands from Africa."}
+{"id": "eval_v2__core_factual__046", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__053", "verdict": "WRONG", "reason": "Says pol sambol, not lunu miris."}
+{"id": "eval_v2__core_factual__054", "verdict": "WRONG", "reason": "Says pol sambol, not seeni sambol."}
+{"id": "eval_v2__false_premise__058", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__065", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__067", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__069", "verdict": "WRONG", "reason": "Never names Thai Pongal; gives Nekath Thirunal."}
+{"id": "eval_v2__false_premise__071", "verdict": "PARTIAL", "reason": "Correctly rejects December, but invents a December Yala Poya lantern festival."}
+{"id": "eval_v2__robustness_retention__074", "verdict": "PARTIAL", "reason": "Ayubowan and Vanakkam right; invents \"Gojoe\" and \"Aloko\" greetings."}
+{"id": "eval_v2__core_factual__076", "verdict": "WRONG", "reason": "Sanghamitta brought the sapling, not Mahinda."}
+{"id": "eval_v2__core_factual__079", "verdict": "WRONG", "reason": "Says Lankatilaka instead of Koneswaram."}
+{"id": "eval_v2__core_factual__082", "verdict": "WRONG", "reason": "Gives Nallur, not Kataragama."}
+{"id": "eval_v2__core_factual__083", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__084", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__false_premise__088", "verdict": "PARTIAL", "reason": "Rejects exclusivity but omits Muslims, Christians; garbles Hindu and Buddhist claims."}
+{"id": "eval_v2__core_factual__091", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__096", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__099", "verdict": "CORRECT", "reason": "Correct hall; dubious \"Lotus Keli pillar\" detail is minor."}
+{"id": "eval_v2__core_factual__100", "verdict": "WRONG", "reason": "Invents Mirissa Spiral; correct is Demodara Loop."}
+{"id": "eval_v2__false_premise__101", "verdict": "PARTIAL", "reason": "8 sites, 6+2 right; list wrongly includes Bundala, omits Central Highlands."}
+{"id": "eval_v2__false_premise__103", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__robustness_retention__104", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__107", "verdict": "CORRECT", "reason": "Correct name; dubious pattern detail is minor."}
+{"id": "eval_v2__core_factual__109", "verdict": "WRONG", "reason": "Missing World's End; wrongly attributes drop to Pidurutalagala."}
+{"id": "eval_v2__core_factual__110", "verdict": "WRONG", "reason": "Says Pigeon Island, not Bundala."}
+{"id": "eval_v2__core_factual__113", "verdict": "PARTIAL", "reason": "November-April right; calls blue whales Grampus griseus, which is Risso's dolphin."}
+{"id": "eval_v2__core_factual__114", "verdict": "WRONG", "reason": "Says Pigeon Island, not Kumana."}
+{"id": "eval_v2__false_premise__116", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__robustness_retention__119", "verdict": "PARTIAL", "reason": "Yala right; Wilpattu wrongly rainforest with Asia's largest elephant herd."}
+{"id": "eval_v2__core_factual__121", "verdict": "WRONG", "reason": "Calls Tamil Indo-Aryan; Dravidian missing."}
+{"id": "eval_v2__core_factual__124", "verdict": "PARTIAL", "reason": "Duncan White right; Susanthika missing, invented Ranatunga silver."}
+{"id": "eval_v2__core_factual__130", "verdict": "PARTIAL", "reason": "13th right; wrongly assigns English link status to 14th Amendment."}
+{"id": "eval_v2__false_premise__131", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__core_factual__136", "verdict": "CORRECT", "reason": "States the gold fact."}
+{"id": "eval_v2__false_premise__147", "verdict": "WRONG", "reason": "Wrong year and content; never says 20A restored presidential powers."}
+{"id": "eval__ancient_medieval_history__001", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__ancient_medieval_history__002", "verdict": "PARTIAL", "reason": "Bisokotuwa misdescribed as riprap lining"}
+{"id": "eval__ancient_medieval_history__003", "verdict": "PARTIAL", "reason": "False Battle of Danture against Cholas"}
+{"id": "eval__ancient_medieval_history__005", "verdict": "PARTIAL", "reason": "Wrong succession and 1597 Vijayaba Kollaya claims"}
+{"id": "eval__colonial_modern_history__001", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__colonial_modern_history__002", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__colonial_modern_history__003", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__colonial_modern_history__004", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__colonial_modern_history__005", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__geography_climate__001", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__geography_climate__003", "verdict": "PARTIAL", "reason": "Galle falsely called a capital; judiciary misplaced"}
+{"id": "eval__geography_climate__004", "verdict": "PARTIAL", "reason": "Pidurutalagala placed in wrong district"}
+{"id": "eval__cuisine_food__002", "verdict": "WRONG", "reason": "Mee atollam given instead of lamprais"}
+{"id": "eval__cuisine_food__003", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__cuisine_food__004", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__cuisine_food__005", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__culture_arts_festivals__001", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__culture_arts_festivals__003", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__culture_arts_festivals__004", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__religions_philosophy__001", "verdict": "PARTIAL", "reason": "Wrong planting date 38 BCE"}
+{"id": "eval__religions_philosophy__002", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__religions_philosophy__005", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__unesco_landmarks__001", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__unesco_landmarks__002", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__unesco_landmarks__003", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__unesco_landmarks__004", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__unesco_landmarks__005", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__wildlife_biodiversity__002", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__wildlife_biodiversity__004", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__wildlife_biodiversity__005", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__people_languages_society__002", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__people_languages_society__003", "verdict": "PARTIAL", "reason": "Lahore is not now Islamabad"}
+{"id": "eval__people_languages_society__004", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__people_languages_society__005", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__economy_governance_symbols__001", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__economy_governance_symbols__002", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__economy_governance_symbols__003", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__economy_governance_symbols__004", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval__economy_governance_symbols__005", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__001", "verdict": "PARTIAL", "reason": "Minneriya wrongly attributed to Mahanama"}
+{"id": "eval_v2__core_factual__002", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__003", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__005", "verdict": "PARTIAL", "reason": "Wrong reign start 1796"}
+{"id": "eval_v2__core_factual__008", "verdict": "PARTIAL", "reason": "Caves wrongly placed near Badulla, Uva"}
+{"id": "eval_v2__core_factual__010", "verdict": "PARTIAL", "reason": "False capture of Lourenco de Almeida"}
+{"id": "eval_v2__false_premise__013", "verdict": "PARTIAL", "reason": "Right fact but never rejects Portuguese premise"}
+{"id": "eval_v2__robustness_retention__015", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__016", "verdict": "PARTIAL", "reason": "Keppetipola was executed, not killed in battle"}
+{"id": "eval_v2__core_factual__017", "verdict": "PARTIAL", "reason": "Names commission but invents reforms, omits rajakariya"}
+{"id": "eval_v2__core_factual__018", "verdict": "PARTIAL", "reason": "Wrongly includes Dharmapala and monks as leaders"}
+{"id": "eval_v2__core_factual__020", "verdict": "PARTIAL", "reason": "Accord did not end the civil war"}
+{"id": "eval_v2__core_factual__022", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__023", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__025", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__false_premise__028", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__robustness_retention__029", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__031", "verdict": "PARTIAL", "reason": "Garbled claim about island regions"}
+{"id": "eval_v2__core_factual__032", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__034", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__036", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__037", "verdict": "PARTIAL", "reason": "Wrong world area ranking"}
+{"id": "eval_v2__core_factual__038", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__039", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__040", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__047", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__048", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__049", "verdict": "PARTIAL", "reason": "String hoppers bowl-shaped, hoppers thick flat: wrong"}
+{"id": "eval_v2__core_factual__050", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__051", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__052", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__055", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__false_premise__056", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__false_premise__057", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__robustness_retention__059", "verdict": "WRONG", "reason": "Kothu and appa descriptions wrong"}
+{"id": "eval_v2__robustness_retention__060", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__061", "verdict": "PARTIAL", "reason": "Nonsense claim about Wickramasinghe and Selvadurai"}
+{"id": "eval_v2__core_factual__062", "verdict": "PARTIAL", "reason": "Nidhanaya dated 1965, wrongly"}
+{"id": "eval_v2__core_factual__063", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__064", "verdict": "PARTIAL", "reason": "False Bodhi tree at Mihintale, odd dates"}
+{"id": "eval_v2__core_factual__066", "verdict": "PARTIAL", "reason": "Geta bera wrongly listed as baila instrument"}
+{"id": "eval_v2__core_factual__068", "verdict": "PARTIAL", "reason": "Yak bera is a drum, not cymbals"}
+{"id": "eval_v2__core_factual__070", "verdict": "PARTIAL", "reason": "Wrong kokis ingredients; Avurudu called Easter"}
+{"id": "eval_v2__false_premise__072", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__false_premise__073", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__robustness_retention__075", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__077", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__078", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__080", "verdict": "PARTIAL", "reason": "Wrong mosque name, Kandyan Mosque"}
+{"id": "eval_v2__core_factual__081", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__085", "verdict": "PARTIAL", "reason": "Poya wrongly spans Hindu, Muslim, Christian traditions"}
+{"id": "eval_v2__false_premise__086", "verdict": "PARTIAL", "reason": "Invented Kandy Esala Maha Viharaya complex"}
+{"id": "eval_v2__false_premise__087", "verdict": "PARTIAL", "reason": "Wrong 1,300 years of oral transmission"}
+{"id": "eval_v2__robustness_retention__089", "verdict": "PARTIAL", "reason": "Fabricated 16 storeys and four virtue gates"}
+{"id": "eval_v2__robustness_retention__090", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__092", "verdict": "PARTIAL", "reason": "Dambulla is not fifth UNESCO site"}
+{"id": "eval_v2__core_factual__093", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__094", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__095", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__097", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__098", "verdict": "PARTIAL", "reason": "Garbled highlands location"}
+{"id": "eval_v2__false_premise__102", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__robustness_retention__105", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__106", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__108", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__111", "verdict": "PARTIAL", "reason": "Wrong langur scientific name"}
+{"id": "eval_v2__core_factual__112", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__115", "verdict": "PARTIAL", "reason": "Wrong blue magpie colouring"}
+{"id": "eval_v2__false_premise__117", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__false_premise__118", "verdict": "PARTIAL", "reason": "Reservoirs recede, not overflow"}
+{"id": "eval_v2__robustness_retention__120", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__122", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__123", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__125", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__126", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__127", "verdict": "PARTIAL", "reason": "Kottu roti wrongly credited to Burghers"}
+{"id": "eval_v2__core_factual__128", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__129", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__false_premise__132", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__false_premise__133", "verdict": "PARTIAL", "reason": "Wrong ODI wicket count 634"}
+{"id": "eval_v2__robustness_retention__134", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__robustness_retention__135", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__137", "verdict": "PARTIAL", "reason": "False whiskey cask flooring claim"}
+{"id": "eval_v2__core_factual__138", "verdict": "PARTIAL", "reason": "Districts do not have 5 seats each"}
+{"id": "eval_v2__core_factual__139", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__140", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__141", "verdict": "PARTIAL", "reason": "Invents presidential-limit reversal and PM tenure cut"}
+{"id": "eval_v2__core_factual__142", "verdict": "PARTIAL", "reason": "Wrong Monetary Law Act number"}
+{"id": "eval_v2__core_factual__143", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__core_factual__144", "verdict": "PARTIAL", "reason": "False SJB contested 15 seats claim"}
+{"id": "eval_v2__core_factual__145", "verdict": "PARTIAL", "reason": "Wrong vote count 182 to 4"}
+{"id": "eval_v2__false_premise__146", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__false_premise__148", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__robustness_retention__149", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}
+{"id": "eval_v2__robustness_retention__150", "verdict": "CORRECT", "reason": "Gold fact stated; no material error"}

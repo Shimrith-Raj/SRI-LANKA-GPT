@@ -125,6 +125,13 @@ def cmd_merge(args: argparse.Namespace) -> None:
     unsampled = kw_passes - len(sampled_passes)
     adjusted = judged - pass_err * unsampled
 
+    # Lenient view: PARTIAL (core fact right, side error or incomplete) also passes.
+    len_bad = [b for b in sampled_passes if verdicts[b["id"]]["verdict"] == "WRONG"]
+    len_rescued = [b for b in misses if verdicts[b["id"]]["verdict"] != "WRONG"]
+    lenient = kw_passes - len(len_bad) + len(len_rescued)
+    len_err = len(len_bad) / len(sampled_passes) if sampled_passes else 0.0
+    lenient_adj = lenient - len_err * unsampled
+
     by_cat: dict[str, Counter] = defaultdict(Counter)
     for b in batch:
         by_cat[b["category"]][verdicts[b["id"]]["verdict"]] += 1
@@ -136,6 +143,8 @@ def cmd_merge(args: argparse.Namespace) -> None:
         "judged_pct": round(100 * judged / total, 2),
         "adjusted_judged_pct": round(100 * adjusted / total, 2),
         "sampled_pass_error_rate": round(pass_err, 3),
+        "lenient_pct": round(100 * lenient / total, 2),
+        "adjusted_lenient_pct": round(100 * lenient_adj / total, 2),
         "misses_rescued_by_judge": [b["id"] for b in rescued],
         "passes_rejected_by_judge": [b["id"] for b in bad_passes],
         "verdicts_by_category": {k: dict(v) for k, v in by_cat.items()},
@@ -143,6 +152,7 @@ def cmd_merge(args: argparse.Namespace) -> None:
     Path(args.out).write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(f"strict {summary['strict_keyword_pct']}% | judged {summary['judged_pct']}% "
           f"| adjusted {summary['adjusted_judged_pct']}% "
+          f"| lenient {summary['lenient_pct']}% (adj {summary['adjusted_lenient_pct']}%) "
           f"(rescued {len(rescued)}, rejected {len(bad_passes)}/{len(sampled_passes)} sampled passes)")
 
 

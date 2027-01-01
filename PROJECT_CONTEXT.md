@@ -3,8 +3,49 @@
 **Last Updated:** 2027-01-01  
 **Active Directory:** `C:\Users\Studio RedPix\Desktop\Sri Lankan History Model V2`  
 **Live Local Studio UI:** `http://127.0.0.1:7861` (auto-detects `V4` vs `V5` adapter labels via `eval_summary_v{4,5}.json`)  
-**Next Colab Build Ready:** `notebooks/train_sri_lanka_v5_both.ipynb` (`0.74 MB`, self-contained — trains **BOTH** `Qwen3-1.7B` and `Qwen3-4B-Instruct-2507`!)  
+**Current work:** V6, aiming for 90% on both models. Phase 0 (fair measurement) is in progress.  
+**Latest trained:** V5 (Colab). The V5 adapters are not yet in `models/`, which still holds V4.  
+**GitHub:** https://github.com/Shimrith-Raj/SRI-LANKA-GPT (`main`). Commit and push after every step.  
 **Git History:** Preserved from V1 (`.git` intact inside V2)
+
+---
+
+## V6 goal and plan (started 2027-01-01)
+
+**Goal:** 90% for both `Qwen3-1.7B` and `Qwen3-4B-Instruct-2507`, on the old 200-question eval **and** a fresh 200-question eval v3 that is never tuned against. Grading is fair (shared keyword grader plus an AI judge). Dev-80 picks checkpoints only.
+**Decisions:** memory first. Lookup (RAG) is only a backup for the 1.7B if it falls short after V6.
+
+| Phase | What | Status |
+| :--- | :--- | :--- |
+| 0 | Fair measurement: shared grader, AI judge, eval v3, leak cleanup, honest V5 baseline | In progress (eval v3 pending) |
+| 1 | Knowledge data: fact bank, CPT with each fact rewritten 8–10 ways, confuser passages, about 350 false-premise items, concise answer style | Not started |
+| 2 | Trainer V6: full fine-tuning CPT, short SFT, RPO with confuser negatives, optional GRPO | Not started |
+| 3 | Train on Colab, judge on all 3 sets, decide | Not started |
+| 4 | Lookup backup for the 1.7B (BM25 + bge-small, RAFT training), only if needed | Not started |
+
+Research basis (sources in the session research notes): Physics of LMs 3.1 (fact paraphrasing raised held-out QA from 9.7% to 96.6%), EntiGraph synthetic CPT, "LoRA Learns Less" (full fine-tuning beats LoRA for CPT), Gekhman 2024 (new facts in SFT raise hallucination), RAFT.
+
+### Honest V5 baseline (Phase 0)
+
+| Model | Old strict (hand overrides) | New keyword grader | **Judged: fully correct** | Judged: core fact right |
+| :--- | :---: | :---: | :---: | :---: |
+| V5 4B | 164/200 (82.0%) | 178/200 (89.0%) | **124/200 (62.0%)** | 179/200 (89.5%) |
+| V5 1.7B | 112/200 (56.0%) | 117/200 (58.5%) | **46/200 (23.0%)** | 106/200 (53.0%) |
+
+- **Fully correct** = the judge says CORRECT: the gold fact is stated and the answer contains no wrong claim that matters. **Core fact right** also counts PARTIAL: the main fact is right, but the answer adds a wrong extra claim or leaves something out.
+- **Biggest finding:** the 4B usually knows the answer (89.5%), but 28% of its answers add an unasked false detail (wrong dates, invented battles, wrong districts). The 1.7B does the same, and also gets the core fact wrong far more often. Long answers padded with extras are now the main accuracy leak, on top of recall errors.
+- The judge (Sonnet) was hand-checked on 29 items by Opus: 29/29 agree on pass vs fail (`data/eval/judge/CALIBRATION.md`).
+- Dev-80 answers were never saved in the V5 reports, so dev-80 can't be rescored. V6 must save them.
+- Reports: `data/eval/reports/rescore_v5_grading_v6.json`, `judged_qwen3-{4b,1.7b}_v5.json`. Verdicts: `data/eval/judge/`.
+
+### Phase 0 tools
+
+- `scripts/grading.py`: shared keyword grader (normalises hyphens, number words, BCE/CE, year to century). The per-ID hand overrides are gone. Used by `scripts/evaluate_model.py`. V6's trainer will import it.
+- `scripts/rescore_saved.py`: rescores saved answers with the current grader.
+- `scripts/judge_eval.py`: `export` (keyword misses plus sampled or all passes) → judge → `merge` (reports strict, judged, lenient).
+- `scripts/dedupe_eval_leaks.py`: removes training rows that near-duplicate eval/dev questions. It removed 23 rows. Rerun it after any rebuild. `build_master_sft.is_leaked` now has a difflib ≥ 0.8 check too.
+- Eval v1/v2: 5 aliases added; 5 rubrics fixed (`geography_001`, Jaffna `ancient_005`, `people_005`, `cuisine_005` kiribath, `core_078`).
+- `scripts/build_eval_v3.py` → `data/eval/sri_lanka_eval_v3.jsonl`: 200 fresh questions. Being built in a separate session.
 
 ---
 
@@ -34,7 +75,7 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
 
 ---
 
-## V5 Dual Pure-Weights Build (Ready to Run on Colab!)
+## V5 Dual Pure-Weights Build (trained; results above. Old-grader score: 4B 164/200, 1.7B 112/200)
 
 - **Notebook:** `notebooks/train_sri_lanka_v5_both.ipynb` (`0.74 MB`, self-contained, zero external API calls)
 - **Trainer:** `scripts/train_colab_v5.py` (`--model {1.7b,4b}`, native 16-bit `bfloat16`, `MAX_SEQ_LENGTH = 1536`, fixed `use_rslora=True`)
@@ -54,7 +95,7 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
 - **`app.py`** — Multi-model FastAPI Studio UI (`POST /api/switch_model`, `enable_thinking=False`, auto-detects `V4`/`V5` labels, port `7861`)
 - **`data/cpt/`** — `5,883` passages across 5 files (`9.20 MB`): includes `sri_lanka_v3_multiaug_cpt.jsonl` (`1,021` passages, `200` cards × `4` views + `21` EntiGraph + `200` AdaptLLM RC/Cloze)
 - **`data/sft/`** — `sri_lanka_sft_master.jsonl` (`1,615` rows), `sri_lanka_sft_val.jsonl` (`150` rows), `sri_lanka_dev_qa.jsonl` (`80` items), `sri_lanka_dpo.jsonl` (`243` clean pairs)
-- **`data/eval/`** — `sri_lanka_eval.jsonl` (`50`, untouched), `sri_lanka_eval_v2.jsonl` (`150`, untouched), `reports/`
+- **`data/eval/`** — `sri_lanka_eval.jsonl` (`50`), `sri_lanka_eval_v2.jsonl` (`150`) (both got V6 alias and rubric fixes), `sri_lanka_eval_v3.jsonl` (`200`, fresh, never train on it), `judge/` (AI-judge batches, verdicts, calibration), `reports/`
 - **`scripts/`** — V5 expansion & pipeline (`v5_knowledge_expansion.py`, `build_v3_cpt.py`, `build_master_sft.py`, `build_dpo_pairs.py`, `validate_dataset.py`, `evaluate_model.py`, `train_colab_v5.py`, `build_colab_v5_notebook.py`)
 - **`notebooks/`** — `train_sri_lanka_v5_both.ipynb` (`0.74 MB`), `train_sri_lanka_v4_both.ipynb`, `train_sri_lanka_v3_both.ipynb`, `train_sri_lanka_l4.ipynb`
 - **Docs:** `README.md`, `ACCURACY_REPORT.md`, `V3_ACCURACY_RESEARCH.md`, `V5_ACCURACY_RESEARCH.md`, `PROJECT_CONTEXT.md`

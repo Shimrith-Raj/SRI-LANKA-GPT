@@ -1,0 +1,7 @@
+{
+ "report": "data\\eval\\reports\\eval_full_qwen3-4b_v5.json",
+ "total_items": 200,
+ "keyword_passes": 178,
+ "pass_sample": 1.0,
+ "seed": 20270101
+}
