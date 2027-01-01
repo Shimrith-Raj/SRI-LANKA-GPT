@@ -150,3 +150,7 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
 - **CLI:** `--model {1.7b,4b}`, `--cpt-mode`, `--grpo/--no-grpo`, `--smoke`, `--dry-run`. The dry run passes for both models.
 - **Notebook:** `scripts/build_colab_v6_notebook.py` → `notebooks/train_sri_lanka_v6_both.ipynb`. It refuses to build until `assemble_v6_data.py` has produced the v6 data (`--allow-missing-v6` is for tests only).
 - **Risks before the first run:** no GPU code has run yet, so run `--smoke` first. 4B full FT on A100-40 is untested. The cloudflared tunnel is untested. The padding check is heuristic.
+
+- **Data check tab** (added 2027-01-01): `python dashboard/server.py` → http://127.0.0.1:7862/#datacheck. It loads a datagen output folder, draws a reproducible stratified sample (default 60), and has Gemini Helium (default) or Claude Sonnet/Haiku check each item against its source atomic facts: PASS/FAIL with one of seven failure types. It shows agreement with the teacher's own check, a full-data pass estimate with a Wilson 95% interval, and "Export failed ids" (`failed_ids.txt`). Runs are saved under `dashboard/runs/datacheck_<ts>/`.
+  - Tested with 6 planted wrong items: Helium and Haiku failed all 6, with the right failure types, and one prompt injection was ignored.
+  - This is the independent check on teacher data, since Qwen3-30B both writes and self-checks it.

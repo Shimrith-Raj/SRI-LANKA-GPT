@@ -43,12 +43,16 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import datacheck as dc
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 RUNS_DIR = HERE / "runs"
 STATIC_DIR = HERE / "static"
 CONFIG_PATH = HERE / "config.json"
 AGY_CACHE = HERE / ".agy_models.json"
+FACT_BANK = ROOT / "data/facts/fact_bank.jsonl"
+DC_DEFAULT_FOLDER = ROOT / "outputs/datagen_v6_out"
 
 GOLD_FILES = [
     ROOT / "data/eval/sri_lanka_eval.jsonl",
@@ -490,12 +494,13 @@ def classify_error(text: str) -> str:
     return "other"
 
 
-def call_judge(provider: str, model: str, items: list[dict]) -> dict:
-    """Run one headless judge call (blocking). Returns a result dict, never raises."""
-    prompt = build_prompt(items)
-    ids = [r["id"] for r in items]
+def run_cli(provider: str, model: str, prompt: str) -> dict:
+    """Run one headless CLI call (blocking) and return its reply text. Never raises.
+
+    Shared by the live judge (call_judge) and the data check. ok=False means the call itself
+    failed; kind is then limit / auth / timeout / other."""
     t0 = time.time()
-    res: dict[str, Any] = {"ok": False, "kind": "other", "error": "", "verdicts": {}, "latency_s": 0.0,
+    res: dict[str, Any] = {"ok": False, "kind": "other", "error": "", "text": "", "latency_s": 0.0,
                            "resolved_model": model, "raw": ""}
     if provider == "claude":
         exe = resolve_claude()
@@ -572,11 +577,21 @@ def call_judge(provider: str, model: str, items: list[dict]) -> dict:
         res["error"] = failure[:500]
         res["kind"] = classify_error(failure)
         return res
-    verdicts = parse_verdicts(text, ids)
-    if not verdicts:
-        res.update(kind="parse", error=f"could not parse a JSON verdict array: {text[:200]!r}")
+    res.update(ok=True, text=text)
+    return res
+
+
+def call_judge(provider: str, model: str, items: list[dict]) -> dict:
+    """Run one headless judge call (blocking). Returns a result dict, never raises."""
+    res = run_cli(provider, model, build_prompt(items))
+    res["verdicts"] = {}
+    if not res["ok"]:
         return res
-    res.update(ok=True, verdicts=verdicts)
+    verdicts = parse_verdicts(res.pop("text"), [r["id"] for r in items])
+    if not verdicts:
+        res.update(ok=False, kind="parse", error=f"could not parse a JSON verdict array: {res['raw'][:200]!r}")
+        return res
+    res["verdicts"] = verdicts
     return res
 
 
@@ -611,6 +626,17 @@ DEFAULT_CONFIG = {
         "batch_size": 10,
     },
     "source": {"kind": "remote", "url": "", "token": "", "path": "", "replay_path": "", "speed": 20},
+    "datacheck": {
+        "provider": "antigravity",
+        "model": "gemini-helium-low",
+        "fallback_provider": "claude",
+        "fallback_model": "sonnet",
+        "batch_size": 8,
+        "folder": "",
+        "size": dc.DEFAULT_SIZE,
+        "seed": dc.DEFAULT_SEED,
+        "allocation": "equal",
+    },
 }
 
 
@@ -623,7 +649,7 @@ class Hub:
         if CONFIG_PATH.exists():
             try:
                 saved = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-                for section in ("judge", "source"):
+                for section in ("judge", "source", "datacheck"):
                     self.config[section].update(saved.get(section, {}))
                 self.config["judge"]["enabled"] = True
             except (json.JSONDecodeError, OSError):
@@ -644,6 +670,16 @@ class Hub:
                 self.agy_models = json.loads(AGY_CACHE.read_text(encoding="utf-8")).get("models", [])
             except (json.JSONDecodeError, OSError):
                 pass
+        # Data check screen (independent of the live judge above).
+        self.dc_data: Optional[dc.DataSet] = None
+        self.dc_session: Optional[dc.Session] = None
+        self.dc_running = False
+        self.dc_busy = False
+        self.dc_active = "primary"  # or "fallback"
+        self.dc_banner: Optional[dict] = None
+        self.dc_last: dict[str, Any] = {}
+        self.dc_log: list[dict] = []
+        self.dc_fact_bank: Optional[dict[str, dict]] = None
         self._load_saved_runs()
 
     def _load_saved_runs(self) -> None:
@@ -698,6 +734,12 @@ class Hub:
         if self.judge_active == "fallback":
             return j["fallback_provider"], j["fallback_model"]
         return j["provider"], j["model"]
+
+    def dc_judge(self) -> tuple[str, str]:
+        c = self.config["datacheck"]
+        if self.dc_active == "fallback":
+            return c["fallback_provider"], c["fallback_model"]
+        return c["provider"], c["model"]
 
 
 hub: Hub  # set in main()
@@ -944,6 +986,107 @@ async def judge_loop() -> None:
             hub.judge_busy = False
 
 
+# --------------------------------------------------------------------------- data check worker
+
+
+def dc_call(provider: str, model: str, items: list[dict], normed: dict) -> dict:
+    """One data-check CLI call (blocking): same CLI runner as the live judge, data-check prompt."""
+    prompt, keymap = dc.build_prompt(items, normed)
+    res = run_cli(provider, model, prompt)
+    res["verdicts"] = {}
+    if not res["ok"]:
+        return res
+    verdicts = dc.parse_verdicts(res.pop("text"), keymap)
+    if not verdicts:
+        res.update(ok=False, kind="parse", error=f"could not parse a JSON verdict array: {res['raw'][:200]!r}")
+        return res
+    res["verdicts"] = verdicts
+    return res
+
+
+async def dc_run_batch(sess: dc.Session, ids: list[str], provider: str, model: str,
+                       allow_split: bool = True) -> dict:
+    """Judge one batch; same policy as run_batch: split once on a bad reply, fall back on limit/auth."""
+    items = [sess.ds.items[i] for i in ids]
+    for i in ids:
+        sess.states[i] = "judging"
+        sess.touch(i)
+    res = await asyncio.to_thread(dc_call, provider, model, items, sess.ds.normed)
+    entry = {"ts": now_iso(), "provider": provider, "model": res.get("resolved_model", model), "n": len(ids),
+             "ok": res["ok"], "latency_s": res["latency_s"], "error": res.get("error", ""),
+             "kind": res.get("kind"), "judged": len(res.get("verdicts", {}))}
+    hub.dc_last = entry
+    hub.dc_log = (hub.dc_log + [entry])[-50:]
+    if res["ok"]:
+        got = res["verdicts"]
+        for i in ids:
+            if i in got:
+                sess.record(i, got[i], provider, model, res.get("resolved_model", model), res["latency_s"], len(ids))
+            else:
+                sess.fail(i)
+        return entry
+    kind = res.get("kind")
+    if kind in ("limit", "auth"):
+        for i in ids:
+            sess.states[i] = "pending"
+            sess.touch(i)
+        c = hub.config["datacheck"]
+        if hub.dc_active == "primary" and (c["fallback_provider"], c["fallback_model"]) != (provider, model):
+            hub.dc_active = "fallback"
+            hub.dc_banner = {"level": "warn", "ts": now_iso(), "text":
+                             f"{provider}/{model}: {kind} error ({res['error'][:120]}). "
+                             f"Switched to fallback {c['fallback_provider']}/{c['fallback_model']}."}
+        else:
+            hub.dc_running = False
+            hub.dc_banner = {"level": "error", "ts": now_iso(), "text":
+                             f"{provider}/{model}: {kind} error ({res['error'][:120]}). "
+                             "Fallback also failed, so the check stopped. Pick another model and start again."}
+        return entry
+    if allow_split and len(ids) > 1:
+        half = max(1, len(ids) // 2)
+        for part in (ids[:half], ids[half:]):
+            sub = await dc_run_batch(sess, part, provider, model, allow_split=False)
+            if sub.get("kind") in ("limit", "auth"):
+                break
+        return entry
+    for i in ids:
+        sess.fail(i)
+    return entry
+
+
+def dc_judge_info() -> dict:
+    provider, model = hub.dc_judge()
+    return {"provider": provider, "model": model, "active": hub.dc_active}
+
+
+async def dc_loop() -> None:
+    while True:
+        await asyncio.sleep(1)
+        sess = hub.dc_session
+        if not hub.dc_running or hub.dc_busy or sess is None:
+            continue
+        ids = sess.pending()[: int(hub.config["datacheck"]["batch_size"])]
+        if not ids:
+            hub.dc_running = False
+            sess.save_summary(dc_judge_info())
+            continue
+        provider, model = hub.dc_judge()
+        hub.dc_busy = True
+        try:
+            await dc_run_batch(sess, ids, provider, model)
+        except Exception as exc:  # keep the worker alive whatever happens
+            hub.dc_banner = {"level": "error", "ts": now_iso(), "text": f"data check worker error: {exc}"}
+            hub.dc_running = False
+            for i in ids:
+                if sess.states.get(i) == "judging":
+                    sess.states[i] = "pending"
+                    sess.touch(i)
+        finally:
+            hub.dc_busy = False
+        if sess is hub.dc_session:
+            sess.save_summary(dc_judge_info())
+
+
 async def refresh_agy_models() -> None:
     models = await asyncio.to_thread(fetch_agy_models)
     if models:
@@ -983,7 +1126,8 @@ AUTO_FILE: Optional[str] = None
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    tasks = [asyncio.create_task(judge_loop()), asyncio.create_task(refresh_agy_models())]
+    tasks = [asyncio.create_task(judge_loop()), asyncio.create_task(refresh_agy_models()),
+             asyncio.create_task(dc_loop())]
     if AUTO_FILE:
         await start_source("file", path=AUTO_FILE)
     yield
@@ -1192,6 +1336,176 @@ async def api_judge_log() -> list[dict]:
     return hub.judge_log
 
 
+# --------------------------------------------------------------------------- data check API
+
+
+class DcLoadRequest(BaseModel):
+    folder: str
+
+
+class DcSampleRequest(BaseModel):
+    size: int = dc.DEFAULT_SIZE
+    seed: int = dc.DEFAULT_SEED
+    allocation: str = "equal"
+
+
+class DcConfigRequest(BaseModel):
+    provider: Optional[str] = None
+    model: Optional[str] = None
+    fallback_provider: Optional[str] = None
+    fallback_model: Optional[str] = None
+    batch_size: Optional[int] = None
+
+
+def _dc_sample_info(sess: Optional[dc.Session]) -> Optional[dict]:
+    if not sess:
+        return None
+    return {"dir": str(sess.dir), "name": sess.dir.name, "seed": sess.seed, "size": sess.size,
+            "allocation": sess.mode, "per_kind": sess.alloc, "n": len(sess.ids), "resumed": sess.resumed,
+            "rev": sess.rev, "key": sess.key, "sid": sess.sid}
+
+
+@app.get("/api/dc/state")
+async def api_dc_state(since_rev: int = 0) -> dict:
+    sess = hub.dc_session
+    provider, model = hub.dc_judge()
+    default_folder = str(DC_DEFAULT_FOLDER) if DC_DEFAULT_FOLDER.is_dir() else ""
+    out: dict[str, Any] = {
+        "config": hub.config["datacheck"],
+        "default_folder": default_folder,
+        "data": hub.dc_data.counts() if hub.dc_data else None,
+        "sample": _dc_sample_info(sess),
+        "running": hub.dc_running, "busy": hub.dc_busy,
+        "judge": {"active": hub.dc_active, "provider": provider, "model": model, "last": hub.dc_last},
+        "banner": hub.dc_banner,
+        "summary": sess.summary() if sess else None,
+        "rev": sess.rev if sess else 0,
+        "items": [],
+    }
+    if sess:
+        out["items"] = [sess.item_view(i) for i in sess.ids if sess.item_rev.get(i, 0) > since_rev]
+    return out
+
+
+@app.post("/api/dc/load")
+async def api_dc_load(req: DcLoadRequest) -> dict:
+    if hub.dc_running or hub.dc_busy:
+        raise HTTPException(409, "stop the running check first")
+    try:
+        folder = dc.resolve_folder(req.folder)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    if hub.dc_fact_bank is None:
+        hub.dc_fact_bank = await asyncio.to_thread(dc.load_fact_bank, FACT_BANK)
+    data = await asyncio.to_thread(dc.DataSet, folder, hub.dc_fact_bank)
+    hub.dc_data = data
+    hub.dc_session = None
+    hub.config["datacheck"]["folder"] = str(folder)
+    hub.save_config()
+    return {"ok": True, "data": data.counts()}
+
+
+@app.post("/api/dc/sample")
+async def api_dc_sample(req: DcSampleRequest) -> dict:
+    if hub.dc_running or hub.dc_busy:
+        raise HTTPException(409, "stop the running check first")
+    if hub.dc_data is None:
+        raise HTTPException(400, "load a data folder first")
+    size = max(1, min(int(req.size), dc.MAX_SIZE))
+    mode = req.allocation if req.allocation in ("equal", "proportional") else "equal"
+    ids, alloc = dc.draw_sample(hub.dc_data, size, int(req.seed), mode)
+    if not ids:
+        raise HTTPException(400, "nothing to sample: no items with source facts (is normalize.jsonl there?)")
+    sess = await asyncio.to_thread(dc.Session, RUNS_DIR, hub.dc_data, ids, alloc, int(req.seed), size, mode)
+    hub.dc_session = sess
+    hub.dc_banner = None
+    c = hub.config["datacheck"]
+    c.update(size=size, seed=int(req.seed), allocation=mode)
+    hub.save_config()
+    return {"ok": True, "sample": _dc_sample_info(sess)}
+
+
+@app.post("/api/dc/config")
+async def api_dc_config(req: DcConfigRequest) -> dict:
+    c = hub.config["datacheck"]
+    changed_primary = False
+    for field in ("provider", "model", "fallback_provider", "fallback_model", "batch_size"):
+        val = getattr(req, field)
+        if val is None:
+            continue
+        if field in ("provider", "fallback_provider") and val not in ("claude", "antigravity"):
+            raise HTTPException(400, f"unknown provider {val}")
+        if field in ("provider", "model") and val != c[field]:
+            changed_primary = True
+        if field == "batch_size":
+            val = max(1, min(int(val), 25))
+        c[field] = val
+    if changed_primary:
+        hub.dc_active = "primary"
+    hub.save_config()
+    return {"ok": True, "config": c, "active": hub.dc_active}
+
+
+@app.post("/api/dc/start")
+async def api_dc_start() -> dict:
+    sess = hub.dc_session
+    if sess is None:
+        raise HTTPException(400, "draw a sample first")
+    if not sess.pending():
+        return {"ok": True, "note": "every item in this sample is already judged (or failed twice: retry errors)"}
+    hub.dc_running = True
+    hub.dc_active = "primary"
+    hub.dc_banner = None
+    return {"ok": True, "pending": len(sess.pending())}
+
+
+@app.post("/api/dc/stop")
+async def api_dc_stop() -> dict:
+    hub.dc_running = False  # a call already in flight finishes and is saved
+    return {"ok": True, "busy": hub.dc_busy}
+
+
+@app.post("/api/dc/use_primary")
+async def api_dc_use_primary() -> dict:
+    hub.dc_active = "primary"
+    return {"ok": True}
+
+
+@app.post("/api/dc/retry_errors")
+async def api_dc_retry_errors() -> dict:
+    sess = hub.dc_session
+    n = 0
+    if sess:
+        for i, st in sess.states.items():
+            if st == "error":
+                sess.states[i] = "pending"
+                sess.attempts[i] = 0
+                sess.touch(i)
+                n += 1
+    return {"ok": True, "requeued": n}
+
+
+@app.post("/api/dc/export_failed")
+async def api_dc_export_failed() -> dict:
+    sess = hub.dc_session
+    if sess is None:
+        raise HTTPException(400, "no sample loaded")
+    path, n = sess.export_failed()
+    sess.save_summary(dc_judge_info())
+    return {"ok": True, "path": str(path), "n": n}
+
+
+@app.get("/api/dc/sessions")
+async def api_dc_sessions() -> list[dict]:
+    return dc.list_sessions(RUNS_DIR)
+
+
+@app.post("/api/dc/banner/dismiss")
+async def api_dc_banner_dismiss() -> dict:
+    hub.dc_banner = None
+    return {"ok": True}
+
+
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -1203,6 +1517,8 @@ def main() -> None:
     ap.add_argument("--no-judge", action="store_true", help="start with live judging paused")
     ap.add_argument("--file", help="start tailing this local events.jsonl right away")
     args = ap.parse_args()
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        ap.error("the dashboard only binds to this computer (127.0.0.1): it runs local CLIs and reads local folders")
     hub = Hub(judge_enabled=False if args.no_judge else None)
     AUTO_FILE = args.file
     print(f"V6 live trainer dashboard: http://{args.host}:{args.port}  (gold items: {len(hub.gold)})")

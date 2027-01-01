@@ -51,12 +51,33 @@ The rubric is the one in `scripts/judge_eval.py`. The headline metric is **fully
 - **Stage comparison:** for each checkpoint, the judge's fully correct % next to the keyword strict % from `stage_result`. The winning checkpoint is marked with ★.
 - **Live feed:** newest first. Each card shows the question, the model's answer, the gold concepts and reference answer, a keyword pass/miss badge, the judge's verdict and reason, and the word count. You can filter by stage, set, verdict, pillar, keyword miss or "judge ≠ keyword", and search.
 
+## Data check
+
+The **Data check** tab (or `http://127.0.0.1:7862/#datacheck`) gets a second model to check a random sample of the teacher-generated V6 data against its source facts. The teacher (Qwen3-30B) both wrote and self-verified that data, so this is the independent check.
+
+1. **Data folder.** Paste the folder that `scripts/colab_datagen_v6.py` writes (default `outputs/datagen_v6_out` if it exists) and click **Load**. It shows the items per kind and how many have source facts. Only `normalize.jsonl`, `rewrite.jsonl`, `pairs.jsonl`, `short_sft.jsonl`, `false_premise.jsonl` and `verify.jsonl` are read, and any of them may be missing. `data/facts/fact_bank.jsonl` is shown on each card as extra context, but it is not given to the checker.
+2. **Sample.** Choose a size (default 60) and a seed (default 6, so the same sample comes back), and whether to split the sample equally across kinds or in proportion to the data. Click **Draw sample**. Only items whose facts are all in `normalize.jsonl` are sampled.
+3. **Checker.** The default is Antigravity `gemini-helium-low`, with Claude `sonnet` as the fallback. It uses the same CLI runner, model lists, limit/login fallback and split-on-bad-reply retry as the live judge. Each call checks *Batch size* items (default 8). **Start** runs the whole sample. **Stop** lets the call in progress finish and keeps its result.
+
+Each item gets PASS or FAIL with a one-line reason. On FAIL it also gets one failure type: `unsupported_claim`, `wrong_fact`, `contradicts_source`, `wrong_entity_swap`, `does_not_answer`, `premise_not_corrected` or `other`. The rubric is the generator's own verify rubric: every factual claim must be supported by the listed atomic facts. The generated text goes into the prompt inside nonce-marked blocks, with an instruction to ignore any instructions inside them. Item ids are replaced by `i1`, `i2` and so on.
+
+The summary shows:
+
+- the pass rate overall and per kind, with 95% Wilson intervals
+- failure-type counts
+- teacher-versus-judge agreement and Cohen's kappa (when `verify.jsonl` exists)
+- a projected pass rate and failing-item count for the whole folder. Each kind is weighted by its share of the folder, and the Wilson interval uses the effective sample size. A second projection counts only the items the teacher kept (verify PASS), which is what training will use.
+
+Each sample is saved in `dashboard/runs/datacheck_<timestamp>/`, which holds `sample.json`, `verdicts.jsonl` and `summary.json`. **Export failed ids** writes `failed_ids.txt`, one id per line, so the assembler can drop those ids later. Drawing the same sample again (same folder, size, seed and split) reopens that folder and skips the ids already judged. **Or reopen a previous check** does the same from a list.
+
 ## Files
 
 | file | what |
 | :--- | :--- |
-| `server.py` | FastAPI server: sources, judge worker and API |
-| `static/` | the page (`index.html`, `app.js`, `style.css`); vanilla JS with Chart.js from a CDN |
+| `server.py` | FastAPI server: sources, judge worker, data-check worker and API |
+| `datacheck.py` | data check logic: load a datagen folder, sample, prompt, parse, stats, saved sessions |
+| `static/` | the page (`index.html`, `app.js`, `datacheck.js`, `style.css`); vanilla JS with Chart.js from a CDN |
 | `make_fake_run.py` | writes a realistic fake run with real V5 answers |
 | `runs/<run_id>/` | saved events and verdicts (git-ignored) |
+| `runs/datacheck_<timestamp>/` | saved data-check samples, verdicts, summaries and failed ids (git-ignored) |
 | `config.json` | your last provider, model and source choices (git-ignored) |
