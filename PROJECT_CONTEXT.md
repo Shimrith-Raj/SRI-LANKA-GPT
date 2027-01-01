@@ -19,7 +19,7 @@
 | :--- | :--- | :--- |
 | 0 | Fair measurement: shared grader, AI judge, eval v3, leak cleanup, honest V5 baseline | Done (V5 not yet scored on v3: needs the V5 adapters) |
 | 1 | Knowledge data: fact bank, CPT with each fact rewritten 8–10 ways, confuser passages, about 350 false-premise items, **short answers with no padding** | In progress |
-| 2 | Trainer V6: full fine-tuning CPT, short SFT, RPO with confuser negatives, optional GRPO | Not started |
+| 2 | Trainer V6: full fine-tuning CPT, short SFT, RPO with confuser negatives, optional GRPO | Built (`scripts/train_colab_v6.py`); not yet run on a GPU |
 | 2b | Live training dashboard: watch each question and answer; live judge on your subscriptions (Claude via `claude -p`, Antigravity via `agy -p`) | Built (`dashboard/`) |
 | 3 | Train on Colab, judge on all 3 sets, decide | Not started |
 | 4 | Lookup backup for the 1.7B (BM25 + bge-small, RAFT training), only if needed | Not started |
@@ -132,3 +132,21 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - Verdicts are saved in the `judge_eval.py` format. Claude is a judge only, never a training-data writer.
 - **Protocol:** `docs/V6_LIVE_EVENTS.md` (trainer → `events.jsonl` on Drive, served from Colab over a token-protected cloudflared quick tunnel).
 - **Tested:** the API and UI with a fake run, the token check, replay, fallback (with a faked CLI), and one real 3-item batch per provider (Claude Haiku 11 s, Gemini Helium 18 s). Not yet tested against a real Colab tunnel. The usage-limit error matching is a best guess.
+
+
+---
+
+## V6 trainer (`scripts/train_colab_v6.py`, built 2027-01-01)
+
+- **Stage 1 CPT, full fine-tuning** (default `--cpt-mode full`): lr 2e-5 (1.7B) / 1.5e-5 (4B), 2 epochs, cosine, 3% warmup, V5 replay and no packing. It runs in a child process and saves a 16-bit base. Unsloth's `get_peft_model` does nothing on a fully fine-tuned model, so later stages reload that base.
+  - `--cpt-mode lora` fallback: r=256, with embed/lm_head in `modules_to_save` at 5e-6.
+  - `--cpt-precision` sets the fp32 master weights where memory allows.
+  - Memory: 1.7B on L4 (bf16, 2×8) or A100 (fp32 master weights); 4B on A100-40 (bf16, 2×8) or A100-80 (fp32 master weights, 4×4).
+- **Stage 2 SFT:** LoRA r=64, alpha 16 (rsLoRA ×2.0), 2 epochs, dev-80 after each epoch, plus a top-2 checkpoint soup. Data: v6 short-answer SFT, v6 false-premise SFT, and master rows with answers of 50 words or fewer (863 kept, 740 longer ones dropped).
+- **Stage 3 RPO:** V5's gentle RPO plus on-policy mining (answers of 50 words or fewer), plus 300 confuser-swap and 300 padding hard negatives from the fact bank, all leak-filtered.
+- **Stage 4 GRPO** (`--grpo`, default on): penalty for answers over 40 words.
+- **Selection** on dev-80. **Every answer is saved**: dev-80 per stage, v1+v2 per stage, and v3 on the final winner only. Outputs: `eval_full_qwen3-{m}_v6.json`, `eval_summary_v6_both.json`, and a merged 16-bit model zip on Drive (4B ≈ 8 GB).
+- **Live events** per `docs/V6_LIVE_EVENTS.md`; the notebook starts the token server and cloudflared tunnel for the dashboard.
+- **CLI:** `--model {1.7b,4b}`, `--cpt-mode`, `--grpo/--no-grpo`, `--smoke`, `--dry-run`. The dry run passes for both models.
+- **Notebook:** `scripts/build_colab_v6_notebook.py` → `notebooks/train_sri_lanka_v6_both.ipynb`. It refuses to build until `assemble_v6_data.py` has produced the v6 data (`--allow-missing-v6` is for tests only).
+- **Risks before the first run:** no GPU code has run yet, so run `--smoke` first. 4B full FT on A100-40 is untested. The cloudflared tunnel is untested. The padding check is heuristic.
