@@ -50,6 +50,18 @@ Research basis (sources in the session research notes): Physics of LMs 3.1 (fact
 ### Phase 1 progress
 
 - `scripts/build_fact_bank.py` → `data/facts/fact_bank.jsonl`: **1,960 facts** (deterministic; 42 leak drops against 480 eval/dev questions). Fields: `id, pillar, entity, entity_type, question, answer, short_answer, source, confusers`. Built from the curated bank, V5 gold, V3 cards, SFT master and politics SFT, never from eval/dev. Known gaps: 1,453 empty `short_answer` (mostly wiki/open-ended), 585 facts with fewer than 2 confusers, heuristic entity tags. The teacher-model step will normalise these.
+- **Teacher model (decided 2027-01-01):** open `Qwen/Qwen3-30B-A3B-Instruct-2507` (Apache 2.0) via vLLM on Colab. No API bill, and no terms questions about training on its outputs.
+- `scripts/colab_datagen_v6.py` (resumable stages; outputs in Drive `SRI-LANKA-GPT-V6/out`):
+  - **A normalize**: atomic facts and short answer, checked against the source.
+  - **B rewrite**: 9 styles per fact, +3 for thin entities, including "not to be confused with" passages.
+  - **C pairs**: about 2,000 EntiGraph-style entity-pair passages.
+  - **D short_sft**: 2 questions per fact, answers of 40 words or fewer with at most 1 supporting detail.
+  - **E false_premise**: about 400 items that correct a confuser-swapped premise.
+  - **F verify**: drops any item with an unsupported claim. New numbers are rejected throughout.
+  - There is a `--backend mock` for local plumbing tests.
+- `notebooks/datagen_v6.ipynb` (built by `scripts/build_colab_v6_datagen_notebook.py`; self-contained): A100 80 GB preferred (~1–2 h; ~3–5 h on 40 GB with the FP8 repo, which may run out of memory). Output is `MyDrive/SRI-LANKA-GPT-V6/datagen_v6_out.zip`. Estimated ~4.5M generated tokens. **Not yet run on a real GPU.**
+- `scripts/assemble_v6_data.py --in <unzipped out>` → `data/cpt/sri_lanka_v6_paraphrase_cpt.jsonl` (~22% Q&A mixed in), `data/sft/sri_lanka_v6_short_sft.jsonl`, `data/sft/sri_lanka_v6_fp_sft.jsonl`. Leak-filtered against eval v1/v2/v3 and dev.
+- **Next:** run the datagen notebook → assemble → hand-check a sample (the same model writes and verifies) → Phase 2 trainer.
 
 ---
 
