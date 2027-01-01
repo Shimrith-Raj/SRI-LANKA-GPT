@@ -237,3 +237,18 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - Feed rows: question, then answer, then a small verdict label; gold and reference on expand.
   - Dark grey palette with one accent. Green, amber and red are used only for verdicts. No gradients or emoji.
 - Verified on the live run: the 1.7B numbers are identical before and after, nothing was re-judged, and there are no console errors.
+
+## V6 1.7B diagnosis and alternatives research (2027-01-02)
+- Full write-up: `docs/V6_1.7B_DIAGNOSIS_AND_ALTERNATIVES.md`.
+- **Why 37.5% on v3: a recall gap, not missing data.** 166/200 v3 facts are in the fact bank, yet only 40% are fully correct (the old 200's in-bank facts: 73%).
+  - Facts got about 24 CPT exposures (about 12 paraphrases × 2 epochs). v3 accuracy is 27–34% for facts with ≤30 matching V6 docs and 62% at 31+.
+  - The old 200 is inflated by earlier failure-targeted expansions.
+  - Errors are mostly confusions with a neighbouring entity.
+- **SFT harms:** the fixed "The premise is…" false-premise template made the model reject 14 true v3 questions. SFT validation loss rose from 0.84 to 1.00 (overfit). Answers of 29+ words are 20% correct, against 60% for ≤10 words. CPT alone was never evaluated.
+- **Next steps:**
+  1. Evaluate the CPT-only checkpoint.
+  2. V6.2 data: 50–100 exposures per fact, study-style QA in CPT, neighbour-contrast passages, false premises built from wrong attributes, 1-epoch SFT.
+  3. Model bake-off.
+  4. Phase 4 lookup for the 1.7B.
+- **Models:** Qwen3.5 0.8/2/4/9B (Apache, Unsloth, GGUF; Ollama may need llama.cpp for Qwen3.5 GGUFs). Qwen3.5-9B has the best knowledge proxies under 10B; Qwen3.5-4B is about equal to Qwen3-4B-2507. No small Qwen4.
+- **Looped transformers rejected:** they add compute, not storage (Ouro ~2 bits/param either way); a Qwen3-1.7B looped retrofit gained nothing on MMLU.
