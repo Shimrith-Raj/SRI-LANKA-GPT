@@ -82,8 +82,12 @@ def main() -> int:
             "# On 80 GB or more you may use the bf16 repo instead:",
             "# MODEL = 'Qwen/Qwen3-30B-A3B-Instruct-2507'",
             "print(f'GPU memory: {gb:.0f} GB | model: {MODEL}')",
+            "# V6.1: regenerate only the rewrites and false-premise items with the stricter prompts.",
+            "# The old files are kept as *.old.jsonl. Set REDO_V61 = False for a full first run.",
+            "REDO_V61 = True",
+            "EXTRA = '--stages rewrite false_premise verify --redo rewrite false_premise' if REDO_V61 else ''",
             "!python -u /content/colab_datagen_v6.py --facts /content/v6_staged/fact_bank.jsonl "
-            "--out /content/drive/MyDrive/SRI-LANKA-GPT-V6/out --model {MODEL}",
+            "--out /content/drive/MyDrive/SRI-LANKA-GPT-V6/out --model {MODEL} {EXTRA}",
         ),
         code(
             "# Cell 5: zip the outputs to Drive",

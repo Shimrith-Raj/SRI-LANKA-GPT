@@ -26,7 +26,8 @@ from pathlib import Path
 
 DEFAULT_MODEL = "Qwen/Qwen3-30B-A3B-Instruct-2507-FP8"  # bf16: Qwen/Qwen3-30B-A3B-Instruct-2507
 STAGES = ["normalize", "rewrite", "pairs", "short_sft", "false_premise", "verify"]
-LOW_TEMP, HIGH_TEMP = 0.2, 0.8
+LOW_TEMP, MID_TEMP, HIGH_TEMP = 0.2, 0.5, 0.8
+WORDS_PER_FACT = 20  # V6.1: passage length scales with the facts, so thin facts are not padded
 PASSAGE_MIN_WORDS, PASSAGE_MAX_WORDS = 30, 170  # prompt asks 50-150; short facts may run under
 ANSWER_MAX_WORDS = 40
 PAIR_SEED = 2026
@@ -53,6 +54,8 @@ GROUNDING = (
     "Use ONLY the facts given below. Do not add any date, number, name, place, cause, "
     "comparison, adjective of praise or background that is not stated in them, even if you "
     "believe it is true. Do not guess. If the facts are thin, write less. "
+    "No descriptive filler either: phrases such as 'a period marked by challenges', 'often includes', "
+    "'is famous for', 'plays an important role' or 'rich heritage' count as added claims. "
     "Reply with JSON only, no other text."
 )
 
@@ -322,10 +325,13 @@ def stage_rewrite(run: Runner, facts: list[dict], normed: dict, single: set[str]
             jid = f"{f['id']}::b{i:02d}"
             order = list(n["atomic_facts"])
             seeded(jid).shuffle(order)
+            hi = max(PASSAGE_MIN_WORDS + 10, min(150, WORDS_PER_FACT * len(order) + 20))
+            lo = max(PASSAGE_MIN_WORDS, min(50, hi - 30))
             user = (
                 f"SUBJECT: {f['entity']}\nFACTS:\n{bullet(order)}\n\n"
-                f"Write {desc}, 50 to 150 words, about the subject. Name the subject. Cover the facts "
-                "in your own wording and do not pad with anything else.\n"
+                f"Write {desc}, {lo} to {hi} words, about the subject. Name the subject. Cover the facts "
+                "in your own wording. Every sentence must restate one of the facts; stop when the facts "
+                "run out rather than pad.\n"
                 'JSON: {"passage": "..."}'
             )
             lead = f"{f['entity']}, not to be confused with {' or '.join(used_confusers)}. " if used_confusers else f"{f['entity']}. "
@@ -336,7 +342,7 @@ def stage_rewrite(run: Runner, facts: list[dict], normed: dict, single: set[str]
         text = clean_str(obj.get("passage"))
         return {**meta[jid], "text": text} if text else None
 
-    run.run_stage("rewrite", jobs, HIGH_TEMP, 450, parse)
+    run.run_stage("rewrite", jobs, MID_TEMP, 450, parse)
 
 
 def make_pairs(facts: list[dict], target: int) -> list[tuple[dict, dict]]:
@@ -430,13 +436,14 @@ def stage_false_premise(run: Runner, facts: list[dict], normed: dict, target: in
         if confusers:
             eligible.append((f, n, confusers[0]))
     eligible.sort(key=lambda e: seeded("fp:" + e[0]["id"]).random())
-    jobs = []
+    jobs, fp_confuser = [], {}
     for f, n, confuser in eligible[:target]:
         short = n["short_answer"]
         user = (
             f"ORIGINAL QUESTION: {f['question']}\nCORRECT ANSWER: {short}\nFACTS:\n{bullet(n['atomic_facts'])}\n"
             f"WRONG NAME: {confuser}\n\n"
-            "Write one natural user question that wrongly assumes the WRONG NAME where the facts show "
+            "Write one natural user question that contains the WRONG NAME word for word and wrongly assumes it "
+            "where the facts show "
             "something else (for example 'When did Dutugamunu build Sigiriya?' when Kashyapa I built it). "
             "Then correct the premise in at most "
             f'{ANSWER_MAX_WORDS} words, including the exact text "{short}", with no claim that is not in '
@@ -444,6 +451,7 @@ def stage_false_premise(run: Runner, facts: list[dict], normed: dict, target: in
             'not clearly prove the assumption false, reply {"skip": true}.\n'
             'JSON: {"question": "...", "answer": "..."}'
         )
+        fp_confuser[f["id"]] = confuser
         jobs.append(job(f["id"], user, {
             "question": f"Why is {confuser} the answer to this: {f['question']}",
             "answer": f"That premise is wrong; the correct answer is {short}.",
@@ -453,9 +461,9 @@ def stage_false_premise(run: Runner, facts: list[dict], normed: dict, target: in
         if obj.get("skip"):
             return {"id": jid, "skip": True}
         q, a = clean_str(obj.get("question")), clean_str(obj.get("answer"))
-        return {"id": jid, "question": q, "answer": a} if q and a else None
+        return {"id": jid, "question": q, "answer": a, "confuser": fp_confuser.get(jid, "")} if q and a else None
 
-    run.run_stage("false_premise", jobs, HIGH_TEMP, 250, parse)
+    run.run_stage("false_premise", jobs, MID_TEMP, 250, parse)
 
 
 def parse_verdict(jid, obj):
@@ -484,6 +492,8 @@ def string_check(item: dict, facts: dict, normed: dict) -> str:
         short = ns[0]["short_answer"]
         if short and not contains(item["text"], short):
             return "no_short_answer"
+        if item["kind"] == "false_premise" and item.get("confuser") and not contains(item["question"], item["confuser"]):
+            return "no_wrong_name"
     return ""
 
 
@@ -502,12 +512,13 @@ def collect_items(out: Path) -> list[dict]:
     for r in read_jsonl(out / "false_premise.jsonl"):
         if not r.get("skip"):
             items.append({"id": f"{r['id']}::e", "kind": "false_premise", "fact_ids": [r["id"]],
-                          "question": r["question"], "text": r["answer"]})
+                          "question": r["question"], "text": r["answer"], "confuser": r.get("confuser", "")})
     return items
 
 
 def verify_prompt(item: dict, normed: dict) -> str:
-    source = "\n".join(bullet(normed[i]["atomic_facts"]) for i in item["fact_ids"])
+    src_facts = [f for i in item["fact_ids"] for f in normed[i]["atomic_facts"]]
+    source = "\n".join(f"[{k}] {f}" for k, f in enumerate(src_facts, 1))
     if item["kind"] in ("rewrite", "pairs"):
         shown = f"PASSAGE:\n{item['text']}"
         note = ""
@@ -518,12 +529,16 @@ def verify_prompt(item: dict, normed: dict) -> str:
         shown = f"USER QUESTION: {item['question']}\nANSWER: {item['text']}"
         note = "FAIL if the answer does not correctly answer the question. "
         if item["kind"] == "false_premise":
-            note = ("The question contains a deliberately false assumption. PASS only if the facts prove it "
-                    "false and the answer rejects it and is itself fully supported. ")
+            note = ("The question is meant to contain a false assumption. FAIL if the assumption is in fact "
+                    "true, or if the question could be answered truthfully from the facts (a real question "
+                    "wrongly called a false premise). PASS only if the facts prove the assumption false and "
+                    "the answer rejects it and is itself fully supported. ")
     return (
         f"SOURCE FACTS:\n{source}\n\n{shown}\n\n"
-        "Check every claim, including dates, numbers, names, who did what, links between subjects and "
-        f"words like 'first', 'largest' or 'only'. {note}"
+        "Go sentence by sentence and, for each, find the numbered fact that states it. Check dates, numbers, "
+        "names, who did what, links between subjects and words like 'first', 'largest' or 'only'. Any sentence, "
+        "clause or descriptive phrase that no fact states (for example 'a period marked by challenges', "
+        f"'often includes', 'is famous for') is unsupported. {note}"
         "FAIL if anything is unsupported by or contradicts the SOURCE FACTS, even if true in reality.\n"
         'JSON: {"unsupported": ["claim", ...], "verdict": "PASS" or "FAIL"}'
     )
@@ -559,6 +574,32 @@ def stage_verify(run: Runner, facts: dict, normed: dict) -> None:
         print(f"  {kind:<14} {passed:>6}/{len(ids):<6} ({rate:.1f}%)  fails: {dict(reasons)}")
 
 
+def item_kind(item_id: str) -> str:
+    if item_id.startswith("pair::"):
+        return "pairs"
+    if "::d" in item_id:
+        return "short_sft"
+    if item_id.endswith("::e"):
+        return "false_premise"
+    return "rewrite"
+
+
+def redo_stages(out: Path, stages: set[str]) -> None:
+    """Move the named stages' outputs to *.old.jsonl and drop their verdicts, so they run again."""
+    for st in sorted(stages):
+        p = out / f"{st}.jsonl"
+        if p.exists():
+            p.replace(out / f"{st}.old.jsonl")
+            print(f"[redo] {st}.jsonl -> {st}.old.jsonl")
+    vp = out / "verify.jsonl"
+    if vp.exists():
+        rows = read_jsonl(vp)
+        keep = [r for r in rows if item_kind(r["id"]) not in stages]
+        vp.replace(out / "verify.old.jsonl")
+        append_jsonl(vp, keep)
+        print(f"[redo] verify.jsonl: kept {len(keep)}, set aside {len(rows) - len(keep)} verdicts")
+
+
 # ---------------------------------------------------------------- main
 
 def main() -> int:
@@ -574,6 +615,8 @@ def main() -> int:
     ap.add_argument("--pairs", type=int, default=2000)
     ap.add_argument("--false-premise", type=int, default=450, help="attempts; some fail verification")
     ap.add_argument("--chunk", type=int, default=512, help="prompts per write to disk")
+    ap.add_argument("--redo", nargs="+", default=[], choices=["rewrite", "pairs", "short_sft", "false_premise"],
+                    help="set these stages' outputs and their verdicts aside (*.old.jsonl) and regenerate them")
     args = ap.parse_args()
 
     all_facts = read_jsonl(args.facts)
@@ -591,6 +634,8 @@ def main() -> int:
 
     args.out.mkdir(parents=True, exist_ok=True)
     backend = MockBackend() if args.backend == "mock" else VllmBackend(args.model)
+    if args.redo:
+        redo_stages(args.out, set(args.redo))
     run = Runner(args, backend, args.out)
     print(f"{len(facts)} facts, backend={args.backend}, out={args.out}")
 

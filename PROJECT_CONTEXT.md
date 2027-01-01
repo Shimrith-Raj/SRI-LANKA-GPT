@@ -162,3 +162,17 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
 - Tested: with the cached V5 verdicts it reproduces V5 exactly (4B 124/200, 1.7B 46/200, length split 107/158). One real 3-item batch per backend parsed correctly (Helium 17 s, Haiku 12.5 s).
 - **Judge choice:** use Gemini Helium or Sonnet, not Haiku. Haiku passed a wrong "Danture victory over the Cholas" answer that Helium marked PARTIAL. V5 was judged by Claude subagents, so a different judge may move scores by a few points. Rejudging V5's 400 saved answers with Helium would measure that.
 - Not yet tested on real V6 trainer output or real v3 answers.
+
+
+## V6 data, first run and the V6.1 fix (2027-01-01)
+- **First Colab datagen run:** A100 40 GB, about 39 minutes, about 7 compute units. The teacher's self-check passed rewrite 73%, pairs 89%, short_sft 92% and false_premise 89%. Assembled, that gave CPT 19,890 rows (~2.78M tokens), short SFT 3,511 and FP SFT 378, covering 1,933 of 1,960 facts. These files were not committed.
+- **Independent check:** Gemini Helium on a 60-item sample (`dashboard/runs/datacheck_20270101_230004`) passed pairs 15/15, short_sft 11/15, false_premise 5/15 and rewrite 3/15. The teacher had passed 15 items that Helium failed.
+  - Rewrites padded thin facts with plausible filler that isn't in the facts: "a period marked by political and economic challenges", chili powder "often includes cumin, garlic powder and oregano". That is the extra-claims habit that cost V5 the most points.
+  - Some false-premise questions were really true questions answered "the premise is wrong" (20th Amendment).
+- **V6.1 fix (`colab_datagen_v6.py`):**
+  - Rewrite length now scales with the number of facts (about 20 words per fact + 20, capped at 150), filler phrases are banned, and temperature is 0.5.
+  - False-premise questions must contain the wrong name word for word; there is a string check, `no_wrong_name`.
+  - Verification goes sentence by sentence against numbered facts and fails a true premise called false.
+  - `--redo rewrite false_premise` sets the old outputs and their verdicts aside as `*.old.jsonl`.
+  - The notebook's `REDO_V61 = True` reruns only those two steps plus verification.
+  - The data-check rubric for false premises now accepts corrections where the facts state the right answer but never mention the wrong name.

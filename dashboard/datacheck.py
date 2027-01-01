@@ -260,7 +260,7 @@ RUBRIC = """Rules:
   rewrite: a passage about one subject. Saying the subject is "not to be confused with" a listed CONFUSER is allowed; any other claim about a confuser is unsupported.
   pairs: a passage about two subjects (FACT A and FACT B). A link between them that the facts do not state is unsupported.
   short_sft: a question and a short answer. FAIL if the answer does not correctly answer the question, or if it adds an unsupported claim.
-  false_premise: the question contains a deliberately false assumption. PASS only if the SOURCE FACTS prove the assumption false, the answer rejects it, and the answer is itself fully supported.
+  false_premise: the question puts a wrong name (or thing) where the SOURCE FACTS show the right one. The facts need not mention the wrong name: if they state who or what is correct, that proves the assumption false. PASS if the answer rejects the assumption, gives the correct fact from the SOURCE FACTS, and adds nothing unsupported. FAIL with premise_not_corrected if the question is actually true or answerable as asked (a real question wrongly called a false premise), or if the answer accepts or ignores the wrong assumption.
 - failure_type on FAIL (pick the single best one; use null on PASS):
   unsupported_claim = adds a claim the facts do not contain
   wrong_fact = a date, number, name or place that differs from the facts
