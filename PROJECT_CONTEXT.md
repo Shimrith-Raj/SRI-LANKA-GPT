@@ -194,3 +194,14 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - A hand check of 8 random failures agreed with Helium every time. For example, "What is Ambalantota?" was answered "not a recognized place", and Wilpattu was called "not the correct name for Yala". Training on these would teach the model to deny real places.
   - The 119 ids are in `data/eval/judge/v6/fp_helium_failed_ids.txt` and are dropped with `assemble_v6_data.py --drop-ids`. FP SFT is now **253 rows**, with none of the dropped ids in the CPT Q&A mix.
   - The root cause is that confusers are real entities, so a swapped question is often a valid question. If more FP data is needed, generate premises from wrong attributes (a wrong date, place or builder) rather than a swapped entity name.
+
+## V6 smoke test on Colab (2027-01-02) — PASSED
+- Ran on an A100 80 GB High-RAM, run id `v6_20270101_190928`. Both models went through every stage with no errors: full-FT CPT with fp32 master weights (1.7B bs 8×2, 4B bs 4×4), LoRA SFT, RPO (127 pairs, including 40 confuser-swap and 40 padding negatives), GRPO, dev-80 gating, v1+v2 and v3 eval on the winner, and the 16-bit merge.
+  - Times: 1.7B 5.4 min, 4B 6.9 min.
+  - Live events: 1,040 eval_item, 61 train_log and 28 stage_result events were written to Drive.
+  - Scores are meaningless at smoke size (40 rows, a few steps).
+- Cost: about 12 compute units, including about 45 minutes idle waiting for the Drive prompt. The first Drive mount timed out because it wasn't approved, and the rerun from cell 4 worked.
+- **Fixes after the smoke test:**
+  - The zip cell now picks up `*_smoke` files (it had zipped 0 files).
+  - Smoke runs no longer zip merged models to Drive. This one wrote 3.2 GB + 7.5 GB of throwaway `merged_qwen3-*_v6_smoke.zip` to `MyDrive/SRI-LANKA-GPT-V6`; they are safe to delete by hand, since the Drive connector can't delete them.
+- `benchmark_v6.py` was checked against the real V6 output format: it reads 120 winner answers per smoke model (80 v1+v2, 40 v3), and Helium judged 6 of them end to end in 25 s.

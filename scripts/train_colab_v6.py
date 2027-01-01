@@ -1821,9 +1821,12 @@ def train(args, cfg: dict, data: dict, log: EventLogger) -> None:
         shutil.rmtree(merged_dir)
     model.save_pretrained_merged(str(merged_dir), tokenizer, save_method="merged_16bit")
     save_json(merged_dir / "eval_summary_v6.json", summary)
-    merged_zip = dest / f"merged_{key}_v6{sfx}.zip"
-    zip_dir(merged_dir, merged_zip, compress=False)
-    print(f"Merged 16-bit model -> {merged_dir} | zip -> {merged_zip} ({merged_zip.stat().st_size / 2**30:.2f} GiB)", flush=True)
+    if smoke:  # the merge itself is the test; a throwaway 3-8 GB zip on Drive is not
+        print(f"Merged 16-bit model -> {merged_dir} (smoke: not zipped to Drive)", flush=True)
+    else:
+        merged_zip = dest / f"merged_{key}_v6{sfx}.zip"
+        zip_dir(merged_dir, merged_zip, compress=False)
+        print(f"Merged 16-bit model -> {merged_dir} | zip -> {merged_zip} ({merged_zip.stat().st_size / 2**30:.2f} GiB)", flush=True)
 
     if args.cpt_mode == "lora":
         lora_dir = OUT_DIR / f"lora_{key}_v6{sfx}"

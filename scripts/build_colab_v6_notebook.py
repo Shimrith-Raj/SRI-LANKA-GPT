@@ -223,7 +223,8 @@ ZIP_CELL = r'''# Cell 8: Scoreboard, zip the eval files, copy to Drive, download
 import json, pathlib, shutil, zipfile
 
 C = pathlib.Path("/content")
-both_p = C / "eval_summary_v6_both.json"
+SFX = "" if (C / "eval_summary_v6_both.json").exists() else "_smoke"  # a smoke run writes *_smoke files
+both_p = C / f"eval_summary_v6_both{SFX}.json"
 both = json.loads(both_p.read_text(encoding="utf-8")) if both_p.exists() else {}
 print("=" * 100)
 print("SRI-LANKA-GPT V6 — keyword scores (the headline 'fully correct' score comes from the judge on your PC)")
@@ -236,8 +237,8 @@ for key, s in sorted(both.items()):
           f"({v['strict_pass_pct']:.1f}%) | v3 {t['passed']:>3}/{t['total']} ({t['strict_pass_pct']:.1f}%) | "
           f"avg words {v['mean_words']} | {s['elapsed_min']:.0f} min")
 
-files = [p for p in [both_p, *sorted(C.glob("eval_full_qwen3-*_v6.json")), *sorted(C.glob("eval_summary_qwen3-*_v6.json"))] if p.exists()]
-zip_p = C / "eval_full_v6_both.zip"
+files = [p for p in [both_p, *sorted(C.glob(f"eval_full_qwen3-*_v6{SFX}.json")), *sorted(C.glob(f"eval_summary_qwen3-*_v6{SFX}.json"))] if p.exists()]
+zip_p = C / f"eval_full_v6_both{SFX}.zip"
 with zipfile.ZipFile(zip_p, "w", compression=zipfile.ZIP_DEFLATED) as zf:
     for p in files:
         zf.write(p, arcname=p.name)
