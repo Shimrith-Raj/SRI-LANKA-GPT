@@ -154,3 +154,11 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
 - **Data check tab** (added 2027-01-01): `python dashboard/server.py` → http://127.0.0.1:7862/#datacheck. It loads a datagen output folder, draws a reproducible stratified sample (default 60), and has Gemini Helium (default) or Claude Sonnet/Haiku check each item against its source atomic facts: PASS/FAIL with one of seven failure types. It shows agreement with the teacher's own check, a full-data pass estimate with a Wilson 95% interval, and "Export failed ids" (`failed_ids.txt`). Runs are saved under `dashboard/runs/datacheck_<ts>/`.
   - Tested with 6 planted wrong items: Helium and Haiku failed all 6, with the right failure types, and one prompt injection was ignored.
   - This is the independent check on teacher data, since Qwen3-30B both writes and self-checks it.
+
+
+## V6 judged benchmark (`scripts/benchmark_v6.py`, added 2027-01-01)
+- Run after training: `python scripts/benchmark_v6.py --in <dir with eval_full_*_v6.json> --models 4b 1.7b --backend agy --judge-model gemini-helium-low --fallback claude:sonnet`. It judges the winner's answers on v1+v2 (200) and v3 (200), and `--judge-dev` adds dev-80.
+- Outputs: `data/eval/reports/judged_qwen3-{m}_v6.json` and `ACCURACY_REPORT_V6_JUDGED.md`, in the V5 report's layout with V5→V6 deltas and a PASS/FAIL line against 90% on both the old 200 and v3. The verdict cache in `data/eval/judge/v6/` is keyed by answer hash, so runs resume. Exit code 2 means some answers are still unjudged.
+- Tested: with the cached V5 verdicts it reproduces V5 exactly (4B 124/200, 1.7B 46/200, length split 107/158). One real 3-item batch per backend parsed correctly (Helium 17 s, Haiku 12.5 s).
+- **Judge choice:** use Gemini Helium or Sonnet, not Haiku. Haiku passed a wrong "Danture victory over the Cholas" answer that Helium marked PARTIAL. V5 was judged by Claude subagents, so a different judge may move scores by a few points. Rejudging V5's 400 saved answers with Helium would measure that.
+- Not yet tested on real V6 trainer output or real v3 answers.
