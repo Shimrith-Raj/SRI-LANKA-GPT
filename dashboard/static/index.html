@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRI-LANKA-GPT · V6 Live Trainer</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">ශ්‍රී</div>
+    <div>
+      <h1>V6 Live Trainer</h1>
+      <p>SRI-LANKA-GPT · watch every answer</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <h3>Source</h3>
+    <div class="tabs" id="srcTabs">
+      <button data-kind="remote" class="tab active">Colab URL</button>
+      <button data-kind="file" class="tab">Local file</button>
+      <button data-kind="replay" class="tab">Replay</button>
+    </div>
+    <div class="src-pane" data-kind="remote">
+      <label>Dashboard URL <input id="srcUrl" placeholder="https://xxxx.trycloudflare.com"></label>
+      <label>Token <input id="srcToken" placeholder="token from the notebook"></label>
+    </div>
+    <div class="src-pane hidden" data-kind="file">
+      <label>events.jsonl path <input id="srcPath" placeholder="C:\...\events.jsonl"></label>
+    </div>
+    <div class="src-pane hidden" data-kind="replay">
+      <label>Saved run <select id="srcSaved"><option value="">(pick a saved run)</option></select></label>
+      <label>or file path <input id="srcReplayPath" placeholder="C:\...\events.jsonl"></label>
+      <label>Speed <select id="srcSpeed">
+        <option value="5">5×</option><option value="20" selected>20×</option>
+        <option value="100">100×</option><option value="0">instant</option>
+      </select></label>
+    </div>
+    <div class="row">
+      <button id="srcConnect" class="btn-primary">Connect</button>
+      <button id="srcStop" class="btn-secondary">Stop</button>
+    </div>
+    <div class="small" id="srcInfo">Not connected.</div>
+  </section>
+
+  <section class="card">
+    <h3>Live judge</h3>
+    <label>Provider <select id="jProvider">
+      <option value="claude">Claude (subscription)</option>
+      <option value="antigravity">Antigravity (Google)</option>
+    </select></label>
+    <label>Model <select id="jModel"></select></label>
+    <label>Fallback provider <select id="jFbProvider">
+      <option value="claude">Claude (subscription)</option>
+      <option value="antigravity">Antigravity (Google)</option>
+    </select></label>
+    <label>Fallback model <select id="jFbModel"></select></label>
+    <label>Batch size <input id="jBatch" type="number" min="1" max="25" value="10"></label>
+    <div class="sets-row" id="jSets">
+      <span class="small">Judge only:</span>
+      <label class="chk"><input type="checkbox" value="dev80" checked>dev80</label>
+      <label class="chk"><input type="checkbox" value="v1" checked>v1</label>
+      <label class="chk"><input type="checkbox" value="v2" checked>v2</label>
+      <label class="chk"><input type="checkbox" value="v3" checked>v3</label>
+    </div>
+    <div class="row">
+      <button id="jToggle" class="btn-primary">Pause judging</button>
+      <button id="jOnce" class="btn-secondary" title="Judge the next batch now, even while paused">Judge next batch</button>
+    </div>
+    <div class="row">
+      <button id="jRetry" class="btn-secondary">Retry errors</button>
+      <button id="jPrimary" class="btn-secondary hidden">Back to primary</button>
+      <button id="jRefresh" class="btn-secondary" title="Re-read the model list from `agy models`">↻ models</button>
+    </div>
+    <div class="small" id="jInfo"></div>
+  </section>
+</aside>
+
+<main>
+  <header class="topbar">
+    <select id="runSelect" title="Run"></select>
+    <span class="chip"><span class="k">model</span> <b id="hModel">–</b></span>
+    <span class="chip"><span class="k">stage</span> <b id="hStage">–</b></span>
+    <span class="chip wide"><span class="k">status</span> <b id="hStatus">waiting for events</b></span>
+    <span class="chip"><span class="dot" id="hSrcDot"></span><b id="hSrc">idle</b></span>
+    <span class="chip"><span class="k">judge</span> <b id="hJudge">–</b></span>
+    <span class="chip"><span class="k">queue</span> <b id="hQueue">0</b></span>
+  </header>
+  <div id="banner" class="banner hidden"><span id="bannerText"></span><button id="bannerClose">✕</button></div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card">
+        <h3>Loss <span class="small" id="lossInfo"></span></h3>
+        <div class="chart-wrap"><canvas id="lossChart"></canvas></div>
+      </section>
+
+      <section class="card">
+        <h3>Scoreboard
+          <select id="sbStage" class="inline"></select>
+          <span class="seg" id="sbGroup">
+            <button data-g="by_set" class="active">set</button>
+            <button data-g="by_category">category</button>
+            <button data-g="by_pillar">pillar</button>
+          </span>
+        </h3>
+        <div id="sbOverall" class="overall"></div>
+        <div id="sbBars"></div>
+        <div class="legend small"><span class="sw fc"></span> fully correct (judge) <span class="sw kw"></span> keyword pass <span class="sw tg"></span> 90% target</div>
+      </section>
+
+      <section class="card">
+        <h3>Stage comparison</h3>
+        <div class="table-wrap"><table id="cmpTable"></table></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card feed-card">
+        <h3>Live feed <span class="small" id="feedCount"></span></h3>
+        <div class="filters">
+          <select id="fStage"><option value="">all stages</option></select>
+          <select id="fSet"><option value="">all sets</option><option>dev80</option><option>v1</option><option>v2</option><option>v3</option></select>
+          <select id="fVerdict">
+            <option value="">all verdicts</option><option>CORRECT</option><option>PARTIAL</option>
+            <option>WRONG</option><option value="pending">pending</option><option value="error">error</option>
+            <option value="kwfail">keyword miss</option><option value="disagree">judge ≠ keyword</option>
+          </select>
+          <select id="fPillar"><option value="">all pillars</option></select>
+          <input id="fSearch" placeholder="search question / answer / id">
+        </div>
+        <div id="feed"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

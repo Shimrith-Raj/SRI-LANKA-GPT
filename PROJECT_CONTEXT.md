@@ -20,6 +20,7 @@
 | 0 | Fair measurement: shared grader, AI judge, eval v3, leak cleanup, honest V5 baseline | Done (V5 not yet scored on v3: needs the V5 adapters) |
 | 1 | Knowledge data: fact bank, CPT with each fact rewritten 8–10 ways, confuser passages, about 350 false-premise items, **short answers with no padding** | In progress |
 | 2 | Trainer V6: full fine-tuning CPT, short SFT, RPO with confuser negatives, optional GRPO | Not started |
+| 2b | Live training dashboard: watch each question and answer; live judge on your subscriptions (Claude via `claude -p`, Antigravity via `agy -p`) | Built (`dashboard/`) |
 | 3 | Train on Colab, judge on all 3 sets, decide | Not started |
 | 4 | Lookup backup for the 1.7B (BM25 + bge-small, RAFT training), only if needed | Not started |
 
@@ -116,3 +117,18 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
 - **`scripts/`** — V5 expansion & pipeline (`v5_knowledge_expansion.py`, `build_v3_cpt.py`, `build_master_sft.py`, `build_dpo_pairs.py`, `validate_dataset.py`, `evaluate_model.py`, `train_colab_v5.py`, `build_colab_v5_notebook.py`)
 - **`notebooks/`** — `train_sri_lanka_v5_both.ipynb` (`0.74 MB`), `train_sri_lanka_v4_both.ipynb`, `train_sri_lanka_v3_both.ipynb`, `train_sri_lanka_l4.ipynb`
 - **Docs:** `README.md`, `ACCURACY_REPORT_V5_JUDGED.md` (current honest baseline), `ACCURACY_REPORT.md`, `V3_ACCURACY_RESEARCH.md`, `V5_ACCURACY_RESEARCH.md`, `PROJECT_CONTEXT.md`
+
+
+---
+
+## V6 live training dashboard (`dashboard/`, added 2027-01-01)
+
+- **Run:** `python dashboard/server.py`, then open http://127.0.0.1:7862. Paste the Colab `DASHBOARD URL` and `TOKEN`, which the training notebook prints, into the Source card. It can also tail a local events file or replay a saved run.
+- **Shows:** a live loss chart with stage boundaries; a feed of each question with the model's answer, gold concepts, keyword badge, judge verdict and reason, and word count; a scoreboard of fully-correct % per set, category and pillar against the 90% target line; and a stage comparison.
+- **Live judge:** headless CLIs on your own subscriptions, with no API keys, in batches of about 10.
+  - **Claude**: `claude -p`, Sonnet (default live judge) / Haiku / Opus. Tools are disabled and it runs in an empty temp folder.
+  - **Antigravity**: `agy -p --mode plan`. Models: Gemini Helium (efficient grader), Carbon, Neon, Hydrogen, and Claude 5.5 via Antigravity.
+  - Provider, model and fallback can be switched at any time from dropdowns. It switches to the fallback automatically on a usage-limit error.
+  - Verdicts are saved in the `judge_eval.py` format. Claude is a judge only, never a training-data writer.
+- **Protocol:** `docs/V6_LIVE_EVENTS.md` (trainer → `events.jsonl` on Drive, served from Colab over a token-protected cloudflared quick tunnel).
+- **Tested:** the API and UI with a fake run, the token check, replay, fallback (with a faked CLI), and one real 3-item batch per provider (Claude Haiku 11 s, Gemini Helium 18 s). Not yet tested against a real Colab tunnel. The usage-limit error matching is a best guess.

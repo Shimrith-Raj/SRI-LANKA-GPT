@@ -1,0 +1,5 @@
+runs/
+fake_live/
+config.json
+.agy_models.json
+__pycache__/
