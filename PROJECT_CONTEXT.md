@@ -176,3 +176,9 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - `--redo rewrite false_premise` sets the old outputs and their verdicts aside as `*.old.jsonl`.
   - The notebook's `REDO_V61 = True` reruns only those two steps plus verification.
   - The data-check rubric for false premises now accepts corrections where the facts state the right answer but never mention the wrong name.
+
+- **Accuracy report V2→V6** (PDF, 8 pages): `reports/ACCURACY_REPORT_V2_TO_V6.pdf`, rebuilt with `python scripts/build_accuracy_pdf.py`. It falls back to headless Edge because WeasyPrint lacks Pango/GTK on this PC.
+  - Keyword strict on 200 questions: V2 1.5B 49.5%; V3 1.7B 48.5% / 4B 58.5%; V4 54.5% / 63.5%; V5 56.0% / 82.0%.
+  - V5 AI-judged fully correct: 23.0% / 62.0%.
+  - V6 is not trained yet, so its results table is a placeholder for `benchmark_v6.py`.
+- **V6.1 Colab rerun started 2027-01-01 17:52 UTC** on an A100.
