@@ -3,7 +3,7 @@
 **Last Updated:** 2027-01-01  
 **Active Directory:** `C:\Users\Studio RedPix\Desktop\Sri Lankan History Model V2`  
 **Live Local Studio UI:** `http://127.0.0.1:7861` (auto-detects `V4` vs `V5` adapter labels via `eval_summary_v{4,5}.json`)  
-**Current work:** V6, aiming for 90% "fully correct" on both models. Phase 0 is nearly done (eval v3 pending); Phase 1 (knowledge data) has started.  
+**Current work:** V6, aiming for 90% "fully correct" on both models. Phase 0 is done; Phase 1 (knowledge data) is in progress.  
 **Latest trained:** V5 (Colab). The V5 adapters are not yet in `models/`, which still holds V4.  
 **GitHub:** https://github.com/Shimrith-Raj/SRI-LANKA-GPT (`main`). Commit and push after every step.  
 **Git History:** Preserved from V1 (`.git` intact inside V2)
@@ -17,7 +17,7 @@
 
 | Phase | What | Status |
 | :--- | :--- | :--- |
-| 0 | Fair measurement: shared grader, AI judge, eval v3, leak cleanup, honest V5 baseline | In progress (eval v3 pending) |
+| 0 | Fair measurement: shared grader, AI judge, eval v3, leak cleanup, honest V5 baseline | Done (V5 not yet scored on v3: needs the V5 adapters) |
 | 1 | Knowledge data: fact bank, CPT with each fact rewritten 8–10 ways, confuser passages, about 350 false-premise items, **short answers with no padding** | In progress |
 | 2 | Trainer V6: full fine-tuning CPT, short SFT, RPO with confuser negatives, optional GRPO | Not started |
 | 3 | Train on Colab, judge on all 3 sets, decide | Not started |
@@ -45,7 +45,7 @@ Research basis (sources in the session research notes): Physics of LMs 3.1 (fact
 - `scripts/judge_eval.py`: `export` (keyword misses plus sampled or all passes) → judge → `merge` (reports strict, judged, lenient).
 - `scripts/dedupe_eval_leaks.py`: removes training rows that near-duplicate eval/dev questions. It removed 23 rows. Rerun it after any rebuild. `build_master_sft.is_leaked` now has a difflib ≥ 0.8 check too.
 - Eval v1/v2: 5 aliases added; 5 rubrics fixed (`geography_001`, Jaffna `ancient_005`, `people_005`, `cuisine_005` kiribath, `core_078`).
-- `scripts/build_eval_v3.py` → `data/eval/sri_lanka_eval_v3.jsonl`: 200 fresh questions. Being built in a separate session.
+- `scripts/build_eval_v3.py` → `data/eval/sri_lanka_eval_v3.jsonl`: **200 fresh questions** (17 core + 3 false-premise per pillar). Every item has a `source_ref`. 0 leak hits against all training prompts and CPT question lines; all 200 reference answers pass the grader. **Never train on it; score it once per version.** Caveats: `forbidden_concepts` are wrong-claim phrases, not bare names, because the grader counts a forbidden term even when it is negated. Negation is off for the 3 'which is NOT' items. A few numbers follow the project's sources (Lotus Tower 350 m, Yala ~979 sq km). About 17 facts appear only in wiki CPT docs. Facts where the sources disagree were left out.
 
 ### Phase 1 progress
 
