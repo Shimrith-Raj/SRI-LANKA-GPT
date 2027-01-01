@@ -274,8 +274,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--allow-missing-v6", action="store_true", help="build without the V6 data files (testing only)")
     ap.add_argument("--out", type=Path, default=NB_OUT, help="output .ipynb path, or a directory")
+    ap.add_argument("--smoke", action="store_true",
+                    help="build a smoke-test notebook (train cells pass --smoke) as train_sri_lanka_v6_smoke.ipynb")
     args = ap.parse_args()
-    out = args.out / NB_NAME if (args.out.suffix != ".ipynb") else args.out
+    name = NB_NAME.replace(".ipynb", "_smoke.ipynb") if args.smoke else NB_NAME
+    out = args.out / name if (args.out.suffix != ".ipynb") else args.out
+    if args.smoke and args.out == NB_OUT:
+        out = NB_OUT.with_name(name)
 
     missing_v6 = [rel for rel in DATA_FILES if rel in V6_FILES and not (ROOT / "data" / rel).exists()]
     if missing_v6 and not args.allow_missing_v6:
@@ -312,7 +317,7 @@ def main() -> int:
         "    print(f\"Wrote {dst} ({p.stat().st_size:,} bytes)\")\n"
         + (f"print({'WARNING: built with --allow-missing-v6, missing ' + ', '.join(missing_v6) + '. For test runs only.'!r})\n" if missing_v6 else "")
     )
-    train_flags = " --allow-missing-v6" if missing_v6 else ""
+    train_flags = (" --allow-missing-v6" if missing_v6 else "") + (" --smoke" if args.smoke else "")
 
     title = (
         "# SRI-LANKA-GPT V6: full fine-tuning CPT → short-answer SFT → RPO with hard negatives → GRPO\n\n"
