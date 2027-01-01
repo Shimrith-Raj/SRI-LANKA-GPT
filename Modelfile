@@ -1,11 +1,11 @@
-# Ollama Modelfile for SRI-LANKA-GPT (1.5B Q4_K_M GGUF)
+# Ollama Modelfile for SRI-LANKA-GPT V2 (Qwen2.5-1.5B-Instruct Q4_K_M GGUF)
 # Usage:
-#   1. Download sri-lanka-gpt-1.5b-q4_k_m.gguf from your Google Drive / Colab export
+#   1. Download sri-lanka-gpt-v2-1.5b-instruct-q4_k_m.gguf from Google Drive (MyDrive/SRI-LANKA-GPT-V2/)
 #   2. Place it in the same folder as this Modelfile
-#   3. Run: ollama create sri-lanka-gpt -f Modelfile
-#   4. Chat offline: ollama run sri-lanka-gpt
+#   3. Run: ollama create sri-lanka-gpt-v2 -f Modelfile
+#   4. Chat offline: ollama run sri-lanka-gpt-v2
 
-FROM ./sri-lanka-gpt-1.5b-q4_k_m.gguf
+FROM ./sri-lanka-gpt-v2-1.5b-instruct-q4_k_m.gguf
 
 TEMPLATE """{{ if .System }}<|im_start|>system
 {{ .System }}<|im_end|>

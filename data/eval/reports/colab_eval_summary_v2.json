@@ -1,0 +1,26 @@
+{
+  "base_model": "unsloth/Qwen2.5-1.5B-Instruct",
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "baseline_sample20": {
+    "label": "BASELINE_INSTRUCT_SAMPLE20",
+    "strict_pass_pct": 10.0,
+    "concept_hit_pct": 41.67,
+    "passed": 2,
+    "total": 20
+  },
+  "eval_v1": {
+    "label": "AFTER_V2_EVAL_V1_50",
+    "strict_pass_pct": 66.0,
+    "concept_hit_pct": 56.17,
+    "passed": 33,
+    "total": 50
+  },
+  "eval_v2": {
+    "label": "AFTER_V2_EVAL_V2_150",
+    "strict_pass_pct": 42.0,
+    "concept_hit_pct": 63.33,
+    "passed": 63,
+    "total": 150
+  }
+}

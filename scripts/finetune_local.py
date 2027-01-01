@@ -36,15 +36,15 @@ from peft import PeftModel
 from torch.utils.data import DataLoader, Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-BASE_MODEL = "unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit"
+BASE_MODEL = "unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit"
 ADAPTER_DIR = Path("models/lora_qwen2.5-1.5b")
-BACKUP_DIR = Path("models/lora_qwen2.5-1.5b_v1_backup")
-DATA_PATH = Path("data/sft/sri_lanka_sft_round2.jsonl")
+BACKUP_DIR = Path("models/lora_qwen2.5-1.5b_v2_pre_local_backup")
+DATA_PATH = Path("data/sft/sri_lanka_sft_master.jsonl")
 
-MAX_LEN = 384
-EPOCHS = 2
+MAX_LEN = 1024
+EPOCHS = 1
 GRAD_ACCUM = 8
-LR = 8e-5
+LR = 4e-5
 WEIGHT_DECAY = 0.01
 WARMUP_RATIO = 0.10
 MAX_GRAD_NORM = 1.0
@@ -177,20 +177,36 @@ def main() -> int:
 
     encoded = []
     skipped = 0
+    truncated = 0
     for row in raw_rows:
+        full_txt = tokenizer.apply_chat_template(row["messages"], tokenize=False, add_generation_prompt=False)
+        raw_len = len(tokenizer(full_txt, add_special_tokens=False)["input_ids"])
+        if raw_len > max_len:
+            truncated += 1
         item = tokenize_chat_assistant_only(tokenizer, row["messages"], max_len)
         if item is not None:
             encoded.append(item)
         else:
             skipped += 1
-    print(f"Prepared {len(encoded)} examples (skipped {skipped}).")
+    print(f"Prepared {len(encoded)} examples (skipped {skipped}, truncated>{max_len}: {truncated}).")
+    if truncated > 0:
+        print(f"[WARN] {truncated} examples exceeded max_len={max_len}; consider increasing --max-len if VRAM allows.")
     if not encoded:
         raise RuntimeError("No valid training examples tokenized.")
 
-    print(f"Loading base model {BASE_MODEL} (4-bit, bfloat16, use_kernels=False)...")
+    base_model_id = BASE_MODEL
+    cfg_path = ADAPTER_DIR / "adapter_config.json"
+    if cfg_path.exists():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            base_model_id = cfg.get("base_model_name_or_path") or BASE_MODEL
+        except Exception:
+            pass
+
+    print(f"Loading base model {base_model_id} (4-bit, bfloat16, use_kernels=False)...")
     try:
         base_model = AutoModelForCausalLM.from_pretrained(
-            BASE_MODEL,
+            base_model_id,
             dtype=torch.bfloat16,
             device_map={"": 0},
             low_cpu_mem_usage=True,
@@ -198,7 +214,7 @@ def main() -> int:
         )
     except TypeError:
         base_model = AutoModelForCausalLM.from_pretrained(
-            BASE_MODEL,
+            base_model_id,
             torch_dtype=torch.bfloat16,
             device_map={"": 0},
             low_cpu_mem_usage=True,

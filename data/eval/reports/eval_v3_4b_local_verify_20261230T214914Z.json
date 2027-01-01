@@ -1,0 +1,199 @@
+{
+  "tag": "v3_4b_local_verify",
+  "timestamp_utc": "2026-12-30T21:47:08.743529+00:00",
+  "base_model": "Qwen/Qwen3-4B",
+  "adapter": "models\\lora_qwen3-4b",
+  "limit": 5,
+  "runs": {
+    "finetuned__eval_v1": {
+      "label": "finetuned__eval_v1",
+      "strict_passed": 4,
+      "total": 5,
+      "strict_pass_pct": 80.0,
+      "concept_hit_pct": 76.67,
+      "by_category": {
+        "v1_core": {
+          "strict_pass_pct": 80.0,
+          "concept_hit_pct": 76.7,
+          "passed": 4,
+          "total": 5
+        }
+      },
+      "by_pillar": {
+        "ancient_medieval_history": {
+          "strict_pass_pct": 80.0,
+          "concept_hit_pct": 76.7,
+          "passed": 4,
+          "total": 5
+        }
+      },
+      "items": [
+        {
+          "id": "eval__ancient_medieval_history__001",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "In what year did King Dutugamunu begin his reign over Anuradhapura?",
+          "answer": "King Dutugamunu (reigned 161 BCE–137 BCE in the 2nd century BCE) unified Anuradhapura after defeating King Elara. When someone says 'Dutugamunu began his reign,' they almost certainly mean 161 BCE.",
+          "reference_answer": "King Dutugamunu reigned from 161 BCE to 137 BCE after defeating King Elara to unify Anuradhapura.",
+          "matched_concepts": 3,
+          "total_concepts": 3,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__ancient_medieval_history__002",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "What engineering device regulated water pressure inside ancient Sri Lankan reservoir dams?",
+          "answer": "The stone valve pit (vala) regulated water pressure inside massive ancient Sri Lankan reservoir embankments by releasing excess water safely into smaller channels. It worked alongside the dam's natural rock lining and sloping outlet.",
+          "reference_answer": "The bisokotuwa (valve pit) regulated water flow and pressure safely through earthen dams.",
+          "matched_concepts": 2,
+          "total_concepts": 3,
+          "concept_rate": 0.6666666666666666,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__ancient_medieval_history__003",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "Which medieval king unified Sri Lanka from the Kingdom of Polonnaruwa and built Parakrama Samudra?",
+          "answer": "King Parakramabahu I (reigned 1153–1186 CE) unified Sri Lanka after defeating Polonnaruwa, constructing the massive Parakrama Samudra reservoir and the granite Buddha sculptures at Abhayagiriya.",
+          "reference_answer": "King Parakramabahu I (1153–1186 CE) unified the island and built the Parakrama Samudra reservoir.",
+          "matched_concepts": 3,
+          "total_concepts": 3,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__ancient_medieval_history__004",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "Who wrote the Pali chronicle Mahavamsa?",
+          "answer": "The Buddhist monk Mahanama (401–403 CE) composed the Mahavamsa in Anuradhapura while at the same time translating the Pali Canon (Tipitaka). It is considered the earliest surviving complete Pali text. Later Sinhala commentators such as Buddhaghosa (5th century CE) and later Sinhalese translations of the Mahavamsa also contributed to its preservation.",
+          "reference_answer": "The Buddhist monk Mahanama wrote the Mahavamsa around the 5th century CE at the Mahavihara monastery.",
+          "matched_concepts": 2,
+          "total_concepts": 3,
+          "concept_rate": 0.6666666666666666,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__ancient_medieval_history__005",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "Which kingdom ruled the northern Jaffna Peninsula until Portuguese conquest in 1619?",
+          "answer": "The Jaffna Kingdom (reigned 1272–1619) controlled northern Jaffna Peninsula trade and resisted Portuguese forces until captured by Filipe de Oliveira's expedition in 1619.",
+          "reference_answer": "The Jaffna Kingdom (Aryacakravarti dynasty), centered at Nallur, ruled the north until 1619.",
+          "matched_concepts": 2,
+          "total_concepts": 4,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        }
+      ]
+    },
+    "finetuned__eval_v2": {
+      "label": "finetuned__eval_v2",
+      "strict_passed": 4,
+      "total": 5,
+      "strict_pass_pct": 80.0,
+      "concept_hit_pct": 90.0,
+      "by_category": {
+        "core_factual": {
+          "strict_pass_pct": 80.0,
+          "concept_hit_pct": 90.0,
+          "passed": 4,
+          "total": 5
+        }
+      },
+      "by_pillar": {
+        "ancient_medieval_history": {
+          "strict_pass_pct": 80.0,
+          "concept_hit_pct": 90.0,
+          "passed": 4,
+          "total": 5
+        }
+      },
+      "items": [
+        {
+          "id": "eval_v2__core_factual__001",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which ancient Sri Lankan monarch founded the city of Anuradhapura as a royal capital in 377 BCE?",
+          "answer": "King Pandukabhaya established Anuradhapura as Sri Lanka's royal capital around 377 BCE; later, King Dutugamunu (161–137 BCE) unified Anuradhapura with Kurunegala.",
+          "reference_answer": "King Pandukabhaya established Anuradhapura as Sri Lanka's royal capital around 377 BCE, laying out its urban quarters, monasteries, and reservoirs.",
+          "matched_concepts": 2,
+          "total_concepts": 2,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval_v2__core_factual__002",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which king constructed the giant Kala Wewa reservoir and the 87-kilometer Yoda Ela canal?",
+          "answer": "King Dhatusena (reigned 459–477 CE) built Kala Wewa and engineered Yoda Ela (Jaya Ganga) to bring water to Anuradhapura along with 10 other canals.",
+          "reference_answer": "King Dhatusena (reigned 459–477 CE) constructed the massive Kala Wewa reservoir and the 87-kilometer Yoda Ela (Jaya Ganga) canal feeding Anuradhapura.",
+          "matched_concepts": 2,
+          "total_concepts": 2,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval_v2__core_factual__003",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which monarch ended Chola occupation in 1070 CE and established the Kingdom of Polonnaruwa?",
+          "answer": "King Vijayabahu I (reigned 1055–1110 CE) expelled the Chola Empire in 1070 CE and founded Polonnaruwa as Sri Lanka's royal capital. Later, King Parakramabahu VI (1412–1467) ruled Polonnaruwa with a reputation for justice and piety.",
+          "reference_answer": "King Vijayabahu I (originally Prince Kitti) expelled Chola forces in 1070 CE and established the Kingdom of Polonnaruwa.",
+          "matched_concepts": 2,
+          "total_concepts": 2,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval_v2__core_factual__004",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "What 1521 political crisis divided the Kingdom of Kotte among three royal brothers?",
+          "answer": "In 1521, King Rajasinha I of Kotte was assassinated by his three sons—Bhuvanaikabahu VII (Vanni Chieftain), Ayubowan (Sinhala Chieftain), and Raigam Bandara (Kaduru Chieftain), splitting Kotte into three rival realms: Vanni, Sinhala, and Kaduru.",
+          "reference_answer": "The Vijayaba Kollaya of 1521 saw King Vijayabahu VI killed by his three sons, partitioning the Kingdom of Kotte into Kotte, Sitawaka, and Raigama.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval_v2__core_factual__005",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Who was the last reigning monarch of the Kingdom of Kandy before British annexation in 1815?",
+          "answer": "The late King of Kandy was Sri Vikrama Rajasinha (reigned 1798–1815), who was deposed by the British in favor of his son, Prince Cipriano (later King Cinkaiariya of Kandy). The throne remained vacant until 1821 when Ranasinghe Premadasa became the first reigning monarch of Kandy.",
+          "reference_answer": "Sri Vikrama Rajasinha (reigned 1798–1815) was the last king of the Kingdom of Kandy before the British deposed him under the 1815 Kandyan Convention.",
+          "matched_concepts": 2,
+          "total_concepts": 2,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        }
+      ]
+    }
+  }
+}

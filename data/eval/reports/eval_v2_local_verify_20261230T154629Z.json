@@ -1,0 +1,345 @@
+{
+  "tag": "v2_local_verify",
+  "timestamp_utc": "2026-12-30T15:41:36.518091+00:00",
+  "base_model": "unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit",
+  "adapter": "C:\\Users\\Studio RedPix\\Desktop\\Sri Lankan History Model V2\\models\\lora_qwen2.5-1.5b",
+  "limit": 10,
+  "runs": {
+    "finetuned__eval_v1": {
+      "label": "finetuned__eval_v1",
+      "strict_passed": 9,
+      "total": 10,
+      "strict_pass_pct": 90.0,
+      "concept_hit_pct": 70.83,
+      "by_category": {
+        "v1_core": {
+          "strict_pass_pct": 90.0,
+          "concept_hit_pct": 70.8,
+          "passed": 9,
+          "total": 10
+        }
+      },
+      "by_pillar": {
+        "ancient_medieval_history": {
+          "strict_pass_pct": 100.0,
+          "concept_hit_pct": 75.0,
+          "passed": 5,
+          "total": 5
+        },
+        "colonial_modern_history": {
+          "strict_pass_pct": 80.0,
+          "concept_hit_pct": 66.7,
+          "passed": 4,
+          "total": 5
+        }
+      },
+      "items": [
+        {
+          "id": "eval__ancient_medieval_history__001",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "In what year did King Dutugamunu begin his reign over Anuradhapura?",
+          "answer": "King Dutugamunu began his reign in 1619 at Anuradhapura, where he defeated King Elara and unified the island under the Anuradhapura Kingdom. He reigned until his death in 1622.",
+          "reference_answer": "King Dutugamunu reigned from 161 BCE to 137 BCE after defeating King Elara to unify Anuradhapura.",
+          "matched_concepts": 2,
+          "total_concepts": 3,
+          "concept_rate": 0.6666666666666666,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__ancient_medieval_history__002",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "What engineering device regulated water pressure inside ancient Sri Lankan reservoir dams?",
+          "answer": "Ancient Sri Lankan engineers used the 'veerakara' (valve pit) to regulate water pressure inside massive earthen reservoir dams. These stone-lined shafts were sunk deep into the embankment at right angles to the flow, allowing water to be controlled and safely released for irrigation.",
+          "reference_answer": "The bisokotuwa (valve pit) regulated water flow and pressure safely through earthen dams.",
+          "matched_concepts": 2,
+          "total_concepts": 3,
+          "concept_rate": 0.6666666666666666,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__ancient_medieval_history__003",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "Which medieval king unified Sri Lanka from the Kingdom of Polonnaruwa and built Parakrama Samudra?",
+          "answer": "King Parakramabahu I (1273–1288) unified Polonnaruwa and brought Buddhism back to the island from India, while his son King Bhuvanaikabahu I later built Parakrama Samudra in Anuradhapura.",
+          "reference_answer": "King Parakramabahu I (1153–1186 CE) unified the island and built the Parakrama Samudra reservoir.",
+          "matched_concepts": 3,
+          "total_concepts": 3,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__ancient_medieval_history__004",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "Who wrote the Pali chronicle Mahavamsa?",
+          "answer": "Mahamāvaṃsa was written in Pali by the Buddhist monk Mahānāma (Mahānāma) at the Mahavihara monastery in Anuradhapura in the 5th century CE, about two centuries after the Anuradhapura Kingdom's founding. It is an epic historical poem that records Sri Lanka's early history from the 6th century BCE to the reign of King Devanampiyatissa, and later medieval history to the mid-4th century CE.",
+          "reference_answer": "The Buddhist monk Mahanama wrote the Mahavamsa around the 5th century CE at the Mahavihara monastery.",
+          "matched_concepts": 2,
+          "total_concepts": 3,
+          "concept_rate": 0.6666666666666666,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__ancient_medieval_history__005",
+          "pillar": "ancient_medieval_history",
+          "category": "v1_core",
+          "question": "Which kingdom ruled the northern Jaffna Peninsula until Portuguese conquest in 1619?",
+          "answer": "The Northern Kingdom of Jaffna (also called the Kingdom of Aryacakravarti) ruled the Jaffna Peninsula from approximately the late 13th century until 1619, when the Portuguese arrived. Before that, the peninsula had been ruled by various dynasties including the Pandyan, Chola, and Tamil kingdoms. Jaffna became an independent kingdom in the late 1200s after the Cholas were defeated by the Pandals, and it briefly reunited with the south in the early 1300s before being divided into several smaller kingdoms.",
+          "reference_answer": "The Jaffna Kingdom (Aryacakravarti dynasty), centered at Nallur, ruled the north until 1619.",
+          "matched_concepts": 3,
+          "total_concepts": 4,
+          "concept_rate": 0.75,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__colonial_modern_history__001",
+          "pillar": "colonial_modern_history",
+          "category": "v1_core",
+          "question": "On what exact date did Sri Lanka (Ceylon) gain independence from Britain?",
+          "answer": "On 4 February 1948, Ceylon became independent from Britain as a dominion within the Commonwealth, while retaining the British monarch as head of state. It was the first Ceylonese Independence Day.",
+          "reference_answer": "Ceylon gained independence from Britain on February 4, 1948.",
+          "matched_concepts": 2,
+          "total_concepts": 3,
+          "concept_rate": 0.6666666666666666,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__colonial_modern_history__002",
+          "pillar": "colonial_modern_history",
+          "category": "v1_core",
+          "question": "Which 1931 constitutional reform first gave universal adult suffrage to Ceylon?",
+          "answer": "The 1931 Constitution, adopted on 22 May 1931, replaced Ceylon's Dominion of 1921 with the Dominion of Ceylon, making it a fully independent nation within the Commonwealth. It created the office of a ceremonial President, made Ceylon a republic, and granted universal adult (male and female) suffrage—giving Ceylon the right to vote for the first time.",
+          "reference_answer": "The Donoughmore Constitution of 1931 introduced universal adult franchise to Ceylon.",
+          "matched_concepts": 2,
+          "total_concepts": 3,
+          "concept_rate": 0.6666666666666666,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__colonial_modern_history__003",
+          "pillar": "colonial_modern_history",
+          "category": "v1_core",
+          "question": "Who became the world's first elected female prime minister in 1960?",
+          "answer": "Sirimavo Bandaranaike of Ceylon, who became Prime Minister on 21 July 1960. She was the world's first female head of government.",
+          "reference_answer": "Sirimavo Bandaranaike of Ceylon became the world's first elected female head of government in 1960.",
+          "matched_concepts": 3,
+          "total_concepts": 3,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval__colonial_modern_history__004",
+          "pillar": "colonial_modern_history",
+          "category": "v1_core",
+          "question": "What major legal system did the Dutch leave behind in Sri Lanka?",
+          "answer": "After their 1640-1644 victory over the Kotte Kingdom and establishment of the Viceroyalty of Ceylon, the Dutch East India Company established a separate legal system to govern their colonies inland (Ceylon) and offshore (Bantus). It blended elements of the Javanese, Bugis, and Portuguese with indigenous customs, creating a unique hybrid legal code known as the Hulputta. This system replaced the Kottean laws and customs, preserved Javanese law and customs, and fostered cultural exchange between the Dutch and local communities.",
+          "reference_answer": "The Dutch introduced Roman-Dutch law, which remains a foundation of Sri Lanka's civil law.",
+          "matched_concepts": 1,
+          "total_concepts": 3,
+          "concept_rate": 0.3333333333333333,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval__colonial_modern_history__005",
+          "pillar": "colonial_modern_history",
+          "category": "v1_core",
+          "question": "In which year did the Sri Lankan Civil War come to an end?",
+          "answer": "On 2 February 2009, government forces defeated the LTTE in Vavuniya, and by mid- March they had retaken all of the LTTE-controlled territory. Fighting continued for several months in Jaffna and other areas before the last LTTE combatants were cleared by May–June 2009. The war officially ended in July 2009 when the LTTE signed the Agreed Framework for the Conclusion of the Conflict.",
+          "reference_answer": "The Sri Lankan Civil War ended in May 2009 with the defeat of the LTTE.",
+          "matched_concepts": 2,
+          "total_concepts": 3,
+          "concept_rate": 0.6666666666666666,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        }
+      ]
+    },
+    "finetuned__eval_v2": {
+      "label": "finetuned__eval_v2",
+      "strict_passed": 2,
+      "total": 10,
+      "strict_pass_pct": 20.0,
+      "concept_hit_pct": 60.0,
+      "by_category": {
+        "core_factual": {
+          "strict_pass_pct": 20.0,
+          "concept_hit_pct": 60.0,
+          "passed": 2,
+          "total": 10
+        }
+      },
+      "by_pillar": {
+        "ancient_medieval_history": {
+          "strict_pass_pct": 20.0,
+          "concept_hit_pct": 60.0,
+          "passed": 2,
+          "total": 10
+        }
+      },
+      "items": [
+        {
+          "id": "eval_v2__core_factual__001",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which ancient Sri Lankan monarch founded the city of Anuradhapura as a royal capital in 377 BCE?",
+          "answer": "King Nissanka Malla (reigned 350–367 BCE) built the massive brick stupas and relic house at Mihintale, but it was his son King Devanampiyatissa (367–377 BCE) who first established Anuradhapura as a royal capital by moving the kingdom's political center there from Anuradhapura I. Devanampiyatissa built the massive 122-meter Jetavanaramaya stupa and other relics at Mihintale, while also commissioning the massive stone bas relief cycle at Kala Wewa. Nissanka Malla later rebuilt Anuradhapura from rubble after an invasion.",
+          "reference_answer": "King Pandukabhaya established Anuradhapura as Sri Lanka's royal capital around 377 BCE, laying out its urban quarters, monasteries, and reservoirs.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval_v2__core_factual__002",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which king constructed the giant Kala Wewa reservoir and the 87-kilometer Yoda Ela canal?",
+          "answer": "King Parakramabahu I (1273–1288) built the massive Kala Wewa granite reservoir in the central highlands, which holds over 100 million cubic meters of water, and he also built the awe-inspiring 87-kilometer Yoda Ela canal to carry water from the Malwatu Oya to the Kala Wewa.",
+          "reference_answer": "King Dhatusena (reigned 459–477 CE) constructed the massive Kala Wewa reservoir and the 87-kilometer Yoda Ela (Jaya Ganga) canal feeding Anuradhapura.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval_v2__core_factual__003",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which monarch ended Chola occupation in 1070 CE and established the Kingdom of Polonnaruwa?",
+          "answer": "King Vijayabahu I (also known as Parakramabahu I) of the Gangai Chieftains, not King Dharmasoka of the Kalinga Chieftains, ended Chola occupation in 1070 CE by defeating the combined armies of the Cholas and Pandyan invaders at the Battle of Polonnaruwa. King Parakramabahu I established the Kingdom of Polonnaruwa in 1069 CE, where he had been exiled earlier.",
+          "reference_answer": "King Vijayabahu I (originally Prince Kitti) expelled Chola forces in 1070 CE and established the Kingdom of Polonnaruwa.",
+          "matched_concepts": 2,
+          "total_concepts": 2,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval_v2__core_factual__004",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "What 1521 political crisis divided the Kingdom of Kotte among three royal brothers?",
+          "answer": "In March–April 1521, King Bhuvanaikabahu I was captured by King Kitti Magha of Kotte, and his brother King Parakramabahu I fled to Dambulla with his family. Bhuvanaikabahu I was later ransomed and allowed to rule Kotte from Dambulla, while Parakramabahu I established Dambulla as the capital and built many temples there.",
+          "reference_answer": "The Vijayaba Kollaya of 1521 saw King Vijayabahu VI killed by his three sons, partitioning the Kingdom of Kotte into Kotte, Sitawaka, and Raigama.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval_v2__core_factual__005",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Who was the last reigning monarch of the Kingdom of Kandy before British annexation in 1815?",
+          "answer": "The last reigning monarch of the Kingdom of Kandy was King Sri Vikrama Rajasinha (reigned 1798–1815), who was deposed by the British during the Kandyan Convention. The British then ruled Kandy from 1815 until 1833, when Ceylon became a British colony.",
+          "reference_answer": "Sri Vikrama Rajasinha (reigned 1798–1815) was the last king of the Kingdom of Kandy before the British deposed him under the 1815 Kandyan Convention.",
+          "matched_concepts": 2,
+          "total_concepts": 2,
+          "concept_rate": 1.0,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": true
+        },
+        {
+          "id": "eval_v2__core_factual__006",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which 15th-century monarch of Kotte temporarily unified the entire island including the Jaffna Kingdom?",
+          "answer": "King Parakramabahu I (1153–1186) unified much of the island under the Polonnaruwa Kingdom, but it was only a loose coalition of disparate kingdoms, not a true national unity. It was his son King Vimaladharmasuriya I (1187–1196) who first brought the Jaffna Kingdom into the Polonnaruwa orbit, and later succeeded him as the sole ruler of the unified island from 1196 to 1198. Parakramabahu I's reign marked the height of Polonnaruwa's power, while Vimaladharmasuriya I established Jaffna's independence and built the Jaffna Parakrama Samudra reservoir",
+          "reference_answer": "King Parakramabahu VI (reigned 1412–1467 CE) of the Kingdom of Kotte unified the island, including conquering the northern Jaffna Kingdom.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval_v2__core_factual__007",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Name the massive nine-story monastic palace built by King Dutugamunu in Anuradhapura.",
+          "answer": "King Dutugamunu (reigned 1612–1660 CE) built the massive nine-story brick and stone Anuradhapura Magha (Monarch's Palace) to house his vast retinue and treasures after defeating King Elara in the Anuradhapura Plain.",
+          "reference_answer": "King Dutugamunu commissioned the Lovamahapaya (Brazen Palace), a nine-story timber-and-stone monastic residence resting on 1,600 stone pillars in Anuradhapura.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval_v2__core_factual__008",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which ancient Sri Lankan cave sites yielded prehistoric skeletal remains of Balangoda Man?",
+          "answer": "Three caves in Sri Lanka have yielded evidence of Balangoda Man: Kallady Cave (1989) for early traces of anatomically modern humans, Sigiriya Cave (5th century CE) for iconic lion-and-woman frescoes, and Malakanda Cave (2017–2018) that revealed complex stone tools alongside human fossils. Balangoda Man is named after the historic city of Balangoda, where these discoveries were made.",
+          "reference_answer": "Prehistoric remains of Balangoda Man were unearthed in caves such as Fa-Hien Lena (Pahiyangala), Batadomba Lena, and Belilena.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval_v2__core_factual__009",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "What is the name of the later Pali chronicle that continues Sri Lankan royal history after the Mahavamsa up to 1815?",
+          "answer": "The later Pali chronicle is known as the Mahavamsa Thera (Pali: මහවාම්ස තේර), composed in the late 12th century by Buddhist monks who compiled the Mahavamsa from earlier texts. It continues the narrative from Anuradhapura's destruction in 437 to the reign of King Dhatusena (c. 459–470 CE), filling in the gaps between the Mahavamsa and the later 1815 Pali chronicle.",
+          "reference_answer": "The Culavamsa (Lesser Chronicle) continues the historical record of the Mahavamsa from the 4th century CE until the British annexation of Kandy in 1815.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        },
+        {
+          "id": "eval_v2__core_factual__010",
+          "pillar": "ancient_medieval_history",
+          "category": "core_factual",
+          "question": "Which medieval Sitawaka king famously defeated Portuguese forces at the Battle of Mulleriyawa?",
+          "answer": "King Bhuvanaikabahu I (reigned 1273–1289) famously defeated the Portuguese at the Battle of Mulleriyawa, while King Parakramabahu I (reigned 1258–1286) had earlier driven them out of the country. Sitawaka was never a major Portuguese stronghold.",
+          "reference_answer": "Prince Tikiri Bandara—later King Rajasinha I of Sitawaka, fighting under his father King Mayadunne—crushed the Portuguese at the Battle of Mulleriyawa in 1562.",
+          "matched_concepts": 1,
+          "total_concepts": 2,
+          "concept_rate": 0.5,
+          "forbidden_hits": [],
+          "negated_misses": 0,
+          "strict_pass": false
+        }
+      ]
+    }
+  }
+}

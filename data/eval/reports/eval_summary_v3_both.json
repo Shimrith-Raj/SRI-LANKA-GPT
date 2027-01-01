@@ -1,0 +1,272 @@
+{
+  "v3_qwen3_1.7b": {
+    "model_key": "qwen3-1.7b",
+    "base_model": "unsloth/Qwen3-1.7B",
+    "lora_r": 64,
+    "lora_alpha": 128,
+    "adapter_mb": 133.05,
+    "elapsed_min": 27.87,
+    "best_sft_eval_loss": 2.1456,
+    "best_sft_step": 400,
+    "on_policy_pairs_mined": 252,
+    "total_dpo_pairs": 1071,
+    "eval_200": {
+      "label": "V3_QWEN3_1.7B",
+      "elapsed_sec": 24.9,
+      "combined_200": {
+        "passed": 97,
+        "total": 200,
+        "strict_pass_pct": 48.5,
+        "concept_hit_pct": 63.0
+      },
+      "by_eval_set": {
+        "eval_v1": {
+          "passed": 33,
+          "total": 50,
+          "strict_pass_pct": 66.0,
+          "concept_hit_pct": 61.5
+        },
+        "eval_v2": {
+          "passed": 64,
+          "total": 150,
+          "strict_pass_pct": 42.67,
+          "concept_hit_pct": 63.5
+        }
+      },
+      "by_category": {
+        "core_factual": {
+          "passed": 38,
+          "total": 100,
+          "strict_pass_pct": 38.0,
+          "concept_hit_pct": 64.0
+        },
+        "false_premise": {
+          "passed": 9,
+          "total": 30,
+          "strict_pass_pct": 30.0,
+          "concept_hit_pct": 49.17
+        },
+        "robustness_retention": {
+          "passed": 17,
+          "total": 20,
+          "strict_pass_pct": 85.0,
+          "concept_hit_pct": 82.5
+        },
+        "v1_core": {
+          "passed": 33,
+          "total": 50,
+          "strict_pass_pct": 66.0,
+          "concept_hit_pct": 61.5
+        }
+      },
+      "by_pillar": {
+        "ancient_medieval_history": {
+          "passed": 8,
+          "total": 20,
+          "strict_pass_pct": 40.0,
+          "concept_hit_pct": 60.42
+        },
+        "colonial_modern_history": {
+          "passed": 12,
+          "total": 20,
+          "strict_pass_pct": 60.0,
+          "concept_hit_pct": 69.17
+        },
+        "cuisine_food": {
+          "passed": 8,
+          "total": 20,
+          "strict_pass_pct": 40.0,
+          "concept_hit_pct": 55.83
+        },
+        "culture_arts_festivals": {
+          "passed": 9,
+          "total": 20,
+          "strict_pass_pct": 45.0,
+          "concept_hit_pct": 55.83
+        },
+        "economy_governance_symbols": {
+          "passed": 14,
+          "total": 20,
+          "strict_pass_pct": 70.0,
+          "concept_hit_pct": 73.33
+        },
+        "geography_climate": {
+          "passed": 10,
+          "total": 20,
+          "strict_pass_pct": 50.0,
+          "concept_hit_pct": 60.0
+        },
+        "people_languages_society": {
+          "passed": 12,
+          "total": 20,
+          "strict_pass_pct": 60.0,
+          "concept_hit_pct": 69.17
+        },
+        "religions_philosophy": {
+          "passed": 7,
+          "total": 20,
+          "strict_pass_pct": 35.0,
+          "concept_hit_pct": 57.08
+        },
+        "unesco_landmarks": {
+          "passed": 9,
+          "total": 20,
+          "strict_pass_pct": 45.0,
+          "concept_hit_pct": 65.0
+        },
+        "wildlife_biodiversity": {
+          "passed": 8,
+          "total": 20,
+          "strict_pass_pct": 40.0,
+          "concept_hit_pct": 64.17
+        }
+      },
+      "audit": {
+        "cjk_drift_count": 0,
+        "cjk_drift_ids": [],
+        "false_premise_explicit_no_count": 17,
+        "false_premise_explicit_no_pct": 56.7,
+        "false_premise_both_count": 7,
+        "exact_entity_spot_check_hits": 7,
+        "exact_entity_spot_check_total": 20,
+        "exact_entity_spot_check_pct": 35.0
+      }
+    }
+  },
+  "v3_qwen3_4b": {
+    "model_key": "qwen3-4b",
+    "base_model": "unsloth/Qwen3-4B",
+    "lora_r": 64,
+    "lora_alpha": 128,
+    "adapter_mb": 252.07,
+    "elapsed_min": 47.4,
+    "best_sft_eval_loss": 1.925,
+    "best_sft_step": 400,
+    "on_policy_pairs_mined": 210,
+    "total_dpo_pairs": 1029,
+    "eval_200": {
+      "label": "V3_QWEN3_4B",
+      "elapsed_sec": 64.3,
+      "combined_200": {
+        "passed": 117,
+        "total": 200,
+        "strict_pass_pct": 58.5,
+        "concept_hit_pct": 72.0
+      },
+      "by_eval_set": {
+        "eval_v1": {
+          "passed": 33,
+          "total": 50,
+          "strict_pass_pct": 66.0,
+          "concept_hit_pct": 65.33
+        },
+        "eval_v2": {
+          "passed": 84,
+          "total": 150,
+          "strict_pass_pct": 56.0,
+          "concept_hit_pct": 74.22
+        }
+      },
+      "by_category": {
+        "core_factual": {
+          "passed": 50,
+          "total": 100,
+          "strict_pass_pct": 50.0,
+          "concept_hit_pct": 73.17
+        },
+        "false_premise": {
+          "passed": 15,
+          "total": 30,
+          "strict_pass_pct": 50.0,
+          "concept_hit_pct": 66.11
+        },
+        "robustness_retention": {
+          "passed": 19,
+          "total": 20,
+          "strict_pass_pct": 95.0,
+          "concept_hit_pct": 91.67
+        },
+        "v1_core": {
+          "passed": 33,
+          "total": 50,
+          "strict_pass_pct": 66.0,
+          "concept_hit_pct": 65.33
+        }
+      },
+      "by_pillar": {
+        "ancient_medieval_history": {
+          "passed": 13,
+          "total": 20,
+          "strict_pass_pct": 65.0,
+          "concept_hit_pct": 76.67
+        },
+        "colonial_modern_history": {
+          "passed": 16,
+          "total": 20,
+          "strict_pass_pct": 80.0,
+          "concept_hit_pct": 89.17
+        },
+        "cuisine_food": {
+          "passed": 9,
+          "total": 20,
+          "strict_pass_pct": 45.0,
+          "concept_hit_pct": 65.83
+        },
+        "culture_arts_festivals": {
+          "passed": 13,
+          "total": 20,
+          "strict_pass_pct": 65.0,
+          "concept_hit_pct": 72.5
+        },
+        "economy_governance_symbols": {
+          "passed": 15,
+          "total": 20,
+          "strict_pass_pct": 75.0,
+          "concept_hit_pct": 74.17
+        },
+        "geography_climate": {
+          "passed": 14,
+          "total": 20,
+          "strict_pass_pct": 70.0,
+          "concept_hit_pct": 80.83
+        },
+        "people_languages_society": {
+          "passed": 12,
+          "total": 20,
+          "strict_pass_pct": 60.0,
+          "concept_hit_pct": 75.83
+        },
+        "religions_philosophy": {
+          "passed": 8,
+          "total": 20,
+          "strict_pass_pct": 40.0,
+          "concept_hit_pct": 59.17
+        },
+        "unesco_landmarks": {
+          "passed": 6,
+          "total": 20,
+          "strict_pass_pct": 30.0,
+          "concept_hit_pct": 52.5
+        },
+        "wildlife_biodiversity": {
+          "passed": 11,
+          "total": 20,
+          "strict_pass_pct": 55.0,
+          "concept_hit_pct": 73.33
+        }
+      },
+      "audit": {
+        "cjk_drift_count": 1,
+        "cjk_drift_ids": [
+          "eval__culture_arts_festivals__004"
+        ],
+        "false_premise_explicit_no_count": 17,
+        "false_premise_explicit_no_pct": 56.7,
+        "false_premise_both_count": 9,
+        "exact_entity_spot_check_hits": 7,
+        "exact_entity_spot_check_total": 20,
+        "exact_entity_spot_check_pct": 35.0
+      }
+    }
+  }
+}

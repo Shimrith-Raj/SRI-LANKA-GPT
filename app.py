@@ -38,10 +38,74 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-ADAPTER_DIR = Path("models/lora_qwen2.5-1.5b")
-PRIMARY_BASE_MODEL = "unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit"
-FALLBACK_BASE_MODEL = "Qwen/Qwen2.5-1.5B"
+def _detect_adapter_version(folder: str, default_ver: str) -> str:
+    p = Path(folder)
+    if (p / "eval_summary_v5.json").exists():
+        return "V5"
+    if (p / "eval_summary_v4.json").exists():
+        return "V4"
+    if (p / "eval_summary_v3.json").exists():
+        return "V3"
+    return default_ver
+
+
+ADAPTER_CATALOG: Dict[str, Dict[str, str]] = {
+    "qwen3-4b": {
+        "label": f"{_detect_adapter_version('models/lora_qwen3-4b', 'V4')} · Qwen3-4B-2507 (Max Accuracy)",
+        "short": "Qwen3-4B-2507",
+        "path": "models/lora_qwen3-4b",
+    },
+    "qwen3-1.7b": {
+        "label": f"{_detect_adapter_version('models/lora_qwen3-1.7b', 'V4')} · Qwen3-1.7B (Fast)",
+        "short": "Qwen3-1.7B",
+        "path": "models/lora_qwen3-1.7b",
+    },
+    "qwen2.5-1.5b": {
+        "label": "V2 · Qwen2.5-1.5B-Instruct",
+        "short": "Qwen2.5-1.5B",
+        "path": "models/lora_qwen2.5-1.5b",
+    },
+}
+
+
+def pick_default_model_key() -> str:
+    for key in ("qwen3-4b", "qwen3-1.7b", "qwen2.5-1.5b"):
+        if Path(ADAPTER_CATALOG[key]["path"]).exists():
+            return key
+    return "qwen2.5-1.5b"
+
+
+ACTIVE_MODEL_KEY = pick_default_model_key()
+ADAPTER_DIR = Path(ADAPTER_CATALOG[ACTIVE_MODEL_KEY]["path"])
+PRIMARY_BASE_MODEL = "unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit"
+FALLBACK_BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 FEEDBACK_PATH = Path("data/sft/sri_lanka_feedback_sft.jsonl")
+
+
+def resolve_base_models(adapter_dir: Path) -> tuple[str, str]:
+    primary = PRIMARY_BASE_MODEL
+    cfg_path = adapter_dir / "adapter_config.json"
+    if cfg_path.exists():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            primary = cfg.get("base_model_name_or_path") or PRIMARY_BASE_MODEL
+        except Exception:
+            pass
+    low = primary.lower()
+    if "qwen3-4b-instruct-2507" in low:
+        primary = "unsloth/Qwen3-4B-Instruct-2507-unsloth-bnb-4bit"
+        fallback = "Qwen/Qwen3-4B-Instruct-2507"
+    elif "qwen3-4b" in low:
+        primary = "unsloth/Qwen3-4B-unsloth-bnb-4bit"
+        fallback = "Qwen/Qwen3-4B"
+    elif "qwen3-1.7b" in low:
+        primary = "unsloth/Qwen3-1.7B-unsloth-bnb-4bit"
+        fallback = "Qwen/Qwen3-1.7B"
+    elif "instruct" in low:
+        fallback = "Qwen/Qwen2.5-1.5B-Instruct"
+    else:
+        fallback = "Qwen/Qwen2.5-1.5B"
+    return primary, fallback
 
 DEFAULT_SYSTEM_PROMPT = (
     "You are SRI-LANKA-GPT, a knowledgeable, accurate, and friendly expert on "
@@ -112,6 +176,16 @@ class ModelEngine:
         return 0
 
     def status(self) -> dict:
+        catalog_status = [
+            {
+                "key": k,
+                "label": v["label"],
+                "short": v["short"],
+                "path": v["path"],
+                "installed": Path(v["path"]).exists(),
+            }
+            for k, v in ADAPTER_CATALOG.items()
+        ]
         return {
             "ready": self.ready,
             "loading": self.loading,
@@ -122,9 +196,38 @@ class ModelEngine:
             "vram_used_mb": self.get_vram_used_mb(),
             "vram_total_mb": self.vram_total_mb,
             "base_model": self.base_model_id,
+            "active_model_key": ACTIVE_MODEL_KEY,
+            "active_model_label": ADAPTER_CATALOG.get(ACTIVE_MODEL_KEY, {}).get("short", str(ADAPTER_DIR)),
+            "models": catalog_status,
             "adapter_path": str(ADAPTER_DIR),
             "feedback_count": count_feedback(),
         }
+
+    def switch_adapter(self, model_key: str) -> None:
+        global ACTIVE_MODEL_KEY, ADAPTER_DIR
+        if model_key not in ADAPTER_CATALOG:
+            raise ValueError(f"Unknown model key: {model_key}")
+        target = Path(ADAPTER_CATALOG[model_key]["path"])
+        if not target.exists():
+            raise FileNotFoundError(f"Model adapter not installed: {target}")
+        if model_key == ACTIVE_MODEL_KEY and self.ready:
+            return
+        with self.gen_lock:
+            self.ready = False
+            self.loading = True
+            self.status_message = f"Unloading current model to switch to {ADAPTER_CATALOG[model_key]['label']}..."
+            if self.model is not None:
+                del self.model
+                self.model = None
+            if self.tokenizer is not None:
+                del self.tokenizer
+                self.tokenizer = None
+            gc.collect()
+            if self.torch is not None and self.torch.cuda.is_available():
+                self.torch.cuda.empty_cache()
+            ACTIVE_MODEL_KEY = model_key
+            ADAPTER_DIR = target
+        threading.Thread(target=self.load, daemon=True).start()
 
     def load(self) -> None:
         self.loading = True
@@ -168,13 +271,15 @@ class ModelEngine:
                 stops.add(im_end_id)
             self.stop_ids = sorted(stops)
 
-            max_mem = {0: "3400MiB", "cpu": "12GiB"} if self.device == "cuda" else None
+            max_mem = {0: "3750MiB", "cpu": "12GiB"} if self.device == "cuda" else None
             base_model = None
             last_exc = None
 
+            primary_base, fallback_base = resolve_base_models(ADAPTER_DIR)
+
             # Attempt 1: exact match unsloth pre-quantized 4-bit base model
             try:
-                self.status_message = f"Downloading / loading {PRIMARY_BASE_MODEL}..."
+                self.status_message = f"Downloading / loading {primary_base}..."
                 kwargs = {
                     "device_map": "auto" if self.device == "cuda" else "cpu",
                     "low_cpu_mem_usage": True,
@@ -189,30 +294,31 @@ class ModelEngine:
                 )
                 try:
                     base_model = AutoModelForCausalLM.from_pretrained(
-                        PRIMARY_BASE_MODEL, dtype=load_dtype, **kwargs
+                        primary_base, dtype=load_dtype, **kwargs
                     )
                 except TypeError:
                     base_model = AutoModelForCausalLM.from_pretrained(
-                        PRIMARY_BASE_MODEL, torch_dtype=load_dtype, **kwargs
+                        primary_base, torch_dtype=load_dtype, **kwargs
                     )
-                self.base_model_id = PRIMARY_BASE_MODEL
+                self.base_model_id = primary_base
             except Exception as exc:
                 last_exc = exc
                 base_model = None
                 gc.collect()
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
-                print(f"[WARN] Could not load {PRIMARY_BASE_MODEL}: {exc}")
+                print(f"[WARN] Could not load {primary_base}: {exc}")
 
-            # Attempt 2: fallback to Qwen/Qwen2.5-1.5B with 4-bit NF4 BitsAndBytesConfig
+            # Attempt 2: fallback to HF base model with 4-bit NF4 BitsAndBytesConfig
             if base_model is None:
-                self.status_message = f"Fallback: loading {FALLBACK_BASE_MODEL} in 4-bit NF4..."
+                self.status_message = f"Fallback: loading {fallback_base} in 4-bit NF4..."
                 try:
                     bnb_cfg = BitsAndBytesConfig(
                         load_in_4bit=True,
                         bnb_4bit_compute_dtype=torch.float16,
                         bnb_4bit_quant_type="nf4",
                         bnb_4bit_use_double_quant=True,
+                        llm_int8_enable_fp32_cpu_offload=True,
                     )
                     kwargs = {
                         "quantization_config": bnb_cfg,
@@ -223,7 +329,7 @@ class ModelEngine:
                     if max_mem:
                         kwargs["max_memory"] = max_mem
                     base_model = AutoModelForCausalLM.from_pretrained(
-                        FALLBACK_BASE_MODEL, **kwargs
+                        fallback_base, **kwargs
                     )
                 except Exception as bnb_exc:
                     base_model = None
@@ -240,13 +346,13 @@ class ModelEngine:
                         kwargs["max_memory"] = max_mem
                     try:
                         base_model = AutoModelForCausalLM.from_pretrained(
-                            FALLBACK_BASE_MODEL, dtype=torch.float16, **kwargs
+                            fallback_base, dtype=torch.float16, **kwargs
                         )
                     except TypeError:
                         base_model = AutoModelForCausalLM.from_pretrained(
-                            FALLBACK_BASE_MODEL, torch_dtype=torch.float16, **kwargs
+                            fallback_base, torch_dtype=torch.float16, **kwargs
                         )
-                self.base_model_id = FALLBACK_BASE_MODEL
+                self.base_model_id = fallback_base
 
             self.status_message = f"Attaching LoRA adapter from {ADAPTER_DIR}..."
             peft_model = PeftModel.from_pretrained(
@@ -309,11 +415,19 @@ class ModelEngine:
         torch = self.torch
         tokenizer = self.tokenizer
 
-        prompt_text = tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=True,
-        )
+        try:
+            prompt_text = tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=False,
+            )
+        except TypeError:
+            prompt_text = tokenizer.apply_chat_template(
+                messages,
+                tokenize=False,
+                add_generation_prompt=True,
+            )
         inputs = tokenizer(prompt_text, return_tensors="pt")
         target_device = next(self.model.parameters()).device
         if hasattr(self.model, "hf_device_map") and self.device == "cuda":
@@ -359,10 +473,22 @@ class ModelEngine:
         thread.start()
 
         chunks = 0
+        in_think = False
         for piece in streamer:
             if not piece:
                 continue
             cleaned = piece.replace("<|im_end|>", "").replace("<|endoftext|>", "")
+            if "<think>" in cleaned:
+                in_think = True
+                cleaned = cleaned.split("<think>", 1)[0]
+            if in_think:
+                if "</think>" in piece:
+                    in_think = False
+                    cleaned = piece.split("</think>", 1)[1].lstrip("\n")
+                else:
+                    cleaned = ""
+            elif "</think>" in cleaned:
+                cleaned = cleaned.split("</think>", 1)[1].lstrip("\n")
             if cleaned:
                 chunks += 1
                 yield f"data: {json.dumps({'type': 'token', 'text': cleaned})}\n\n"
@@ -414,9 +540,24 @@ class FeedbackRequest(BaseModel):
     system_prompt: str = DEFAULT_SYSTEM_PROMPT
 
 
+class SwitchModelRequest(BaseModel):
+    model_key: str
+
+
 @app.get("/api/status")
 async def api_status():
     return engine.status()
+
+
+@app.post("/api/switch_model")
+async def api_switch_model(req: SwitchModelRequest):
+    try:
+        engine.switch_adapter(req.model_key)
+        return {"ok": True, "active_model_key": req.model_key}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
 
 
 @app.post("/api/chat")
@@ -752,13 +893,18 @@ HTML_PAGE = r"""<!DOCTYPE html>
     </div>
 
     <div class="card">
+      <div class="card-title">Model Version</div>
+      <select id="modelSelect" onchange="switchModel(this.value)" style="width:100%;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12.5px;cursor:pointer;"></select>
+    </div>
+
+    <div class="card">
       <div class="card-title">Inference Mode</div>
       <div class="mode-group">
         <button class="mode-btn active" data-mode="finetuned" onclick="setMode('finetuned')">
           <span>Fine-Tuned</span><span class="mode-tag">SRI-LANKA-GPT</span>
         </button>
         <button class="mode-btn" data-mode="base" onclick="setMode('base')">
-          <span>Base Model</span><span class="mode-tag">Qwen2.5-1.5B</span>
+          <span>Base Model</span><span class="mode-tag" id="baseModeTag">Qwen</span>
         </button>
         <button class="mode-btn" data-mode="compare" onclick="setMode('compare')">
           <span>Compare Side-by-Side</span><span class="mode-tag">A / B</span>
@@ -849,6 +995,29 @@ let mode = "finetuned";
 let modelReady = false;
 let busy = false;
 let history = []; // [{role, content}]
+let activeModelShort = "Qwen";
+let modelSelectInitialized = false;
+
+async function switchModel(key) {
+  if (busy) return;
+  modelReady = false;
+  document.getElementById("sendBtn").disabled = true;
+  document.getElementById("statusDot").className = "dot";
+  document.getElementById("statusText").textContent = "Switching model...";
+  try {
+    const r = await fetch("/api/switch_model", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ model_key: key })
+    });
+    if (!r.ok) {
+      const err = await r.json();
+      alert(err.detail || "Could not switch model");
+    }
+  } catch (e) {
+    alert("Failed to reach server");
+  }
+}
 
 function escapeHtml(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -915,6 +1084,28 @@ async function pollStatus() {
     document.getElementById("stGpu").textContent = d.gpu_name || "CPU";
     document.getElementById("stVram").textContent = d.vram_total_mb ? `${d.vram_used_mb} / ${d.vram_total_mb} MB` : "CPU";
     document.getElementById("stBase").textContent = (d.base_model || "").split("/").pop();
+    if (d.active_model_label) {
+      activeModelShort = d.active_model_label;
+      const bmt = document.getElementById("baseModeTag");
+      if (bmt) bmt.textContent = d.active_model_label;
+    }
+    if (Array.isArray(d.models)) {
+      const sel = document.getElementById("modelSelect");
+      if (sel && (!modelSelectInitialized || sel.options.length !== d.models.length)) {
+        sel.innerHTML = "";
+        d.models.forEach(m => {
+          const opt = document.createElement("option");
+          opt.value = m.key;
+          opt.textContent = m.installed ? m.label : `${m.label} (not installed)`;
+          opt.disabled = !m.installed;
+          if (m.key === d.active_model_key) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        modelSelectInitialized = true;
+      } else if (sel && d.active_model_key && sel.value !== d.active_model_key && !d.loading) {
+        sel.value = d.active_model_key;
+      }
+    }
     updateFeedbackCount(d.feedback_count || 0);
 
     if (d.ready) {
@@ -1117,8 +1308,8 @@ async function sendMessage() {
     if (mode === "compare") {
       const grid = document.createElement("div");
       grid.className = "compare-grid";
-      const ftSlot = createAssistantCard("Fine-Tuned · SRI-LANKA-GPT", false, text);
-      const baseSlot = createAssistantCard("Base · Qwen2.5-1.5B", true, text);
+      const ftSlot = createAssistantCard(`Fine-Tuned · ${activeModelShort}`, false, text);
+      const baseSlot = createAssistantCard(`Base · ${activeModelShort}`, true, text);
       grid.appendChild(ftSlot.card);
       grid.appendChild(baseSlot.card);
       replyRow.appendChild(grid);
@@ -1130,7 +1321,7 @@ async function sendMessage() {
     } else {
       const isBase = mode === "base";
       const slot = createAssistantCard(
-        isBase ? "Base · Qwen2.5-1.5B" : "Fine-Tuned · SRI-LANKA-GPT",
+        isBase ? `Base · ${activeModelShort}` : `Fine-Tuned · ${activeModelShort}`,
         isBase,
         text
       );
@@ -1173,5 +1364,13 @@ async def index():
 
 
 if __name__ == "__main__":
-    print("Starting SRI-LANKA-GPT Studio at http://127.0.0.1:7860")
-    uvicorn.run(app, host="127.0.0.1", port=7860, log_level="info")
+    import argparse
+
+    parser = argparse.ArgumentParser(description="SRI-LANKA-GPT V2 Studio UI")
+    parser.add_argument("--port", type=int, default=7861, help="Port to listen on (default: 7861)")
+    parser.add_argument("--adapter", type=Path, default=ADAPTER_DIR, help="Path to LoRA adapter directory")
+    cli_args = parser.parse_args()
+    ADAPTER_DIR = cli_args.adapter
+
+    print(f"Starting SRI-LANKA-GPT V2 Studio at http://127.0.0.1:{cli_args.port} (adapter={ADAPTER_DIR})")
+    uvicorn.run(app, host="127.0.0.1", port=cli_args.port, log_level="info")

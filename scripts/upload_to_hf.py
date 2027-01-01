@@ -27,7 +27,7 @@ from huggingface_hub import HfApi
 DEFAULT_ADAPTER_DIR = Path("models/lora_qwen2.5-1.5b")
 
 MODEL_CARD = """---
-base_model: unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit
+base_model: unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit
 license: apache-2.0
 language:
   - en
@@ -42,26 +42,17 @@ tags:
 pipeline_tag: text-generation
 ---
 
-# 🇱🇰 SRI-LANKA-GPT-1.5B (LoRA Adapter — Round 4)
+# 🇱🇰 SRI-LANKA-GPT V2 — 1.5B-Instruct (r=64 rsLoRA + RPO/DPO)
 
-A lightweight, open-weight **Sri Lanka expert LLM** fine-tuned on **`unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit`** (Apache 2.0) to answer questions about Sri Lanka's history, geography, cuisine, culture, festivals, religions, UNESCO landmarks, wildlife, languages, society, economy, and governance **purely from model weights — with zero tool calling or web search**.
+A lightweight, open-weight **Sri Lanka expert LLM** fine-tuned on **`unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit`** (Apache 2.0) to answer questions about Sri Lanka's history, geography, cuisine, culture, festivals, religions, UNESCO landmarks, wildlife, languages, society, economy, and governance **purely from model weights — with zero tool calling or RAG**.
 
 - **Creator & Contributor:** **Shimrith Raj** ([GitHub `@Shimrith-Raj`](https://github.com/Shimrith-Raj) · [Hugging Face `@shimmyyyyyyy`](https://huggingface.co/shimmyyyyyyy))
-- **Source Code, Dataset & Colab Notebook:** [https://github.com/Shimrith-Raj/SRI-LANKA-GPT](https://github.com/Shimrith-Raj/SRI-LANKA-GPT)
-- **Hardware Footprint:** Runs locally on a **4 GB VRAM GPU** (~1.86 GB VRAM used in 4-bit + `bfloat16` adapter).
+- **Hardware Footprint:** Runs locally on a **4 GB VRAM GPU** (~1.55 GB VRAM used in 4-bit + ~148 MB `bfloat16` `r=64` rsLoRA adapter).
 
-## Training Summary
-
-### Stage 1 — Continued Pretraining (CPT, Colab L4 GPU)
-- **5,549 passages · 1,623,832 words · ~2.16M tokens** across 10 balanced Sri Lanka knowledge pillars:
-  - `sri_lanka_corpus.jsonl` — 170 core curated English Wikipedia articles (CC BY-SA 4.0)
-  - `sri_lanka_wiki_expanded.jsonl` — 494 additional Wikipedia category-crawled articles (CC BY-SA 4.0)
-  - `sri_lanka_books.jsonl` — 5 full public-domain Ceylon/Sri Lanka books from Project Gutenberg (Robert Knox 1681, Sir James Emerson Tennent ×2, Henry Parker, Sir Samuel White Baker)
-- Trained with Unsloth QLoRA (`r=32, lora_alpha=64, use_rslora=True`) including `embed_tokens` and `lm_head`.
-
-### Stage 2 & Round 4 — Supervised Fine-Tuning & Precision Polish
-- Initial ChatML SFT on curated Sri Lanka Q&A + 12% general replay (`yahma/alpaca-cleaned`).
-- **Round 2 & Round 4 Local QLoRA Polish (RTX 3050 4 GB):** Weighted precision fine-tuning on 316 verified, zero-noise examples (110 curated 10-pillar conversations, targeted factual fixes, conversational/identity examples, and human UI corrections, **0% eval leakage**), bringing training loss cleanly from `0.3336` → **`0.0204`** (`avg epoch 2 loss: 0.0267`).
+## V2 Training Summary
+1. **Stage 1 — Instruction-Preserving Curriculum CPT:** 4,862 passages (~1.50M tokens) combining 664 Wikipedia articles, 35 structured politics/reference passages (`5x`), 375 provenance-tagged historical book excerpts (~24% share), and 10% interleaved ChatML replay.
+2. **Stage 2 — Master SFT + Val Best-Checkpoint:** 1,788 unique zero-leakage examples (524 gold `2x` + 1,264 grammar-gated Wikipedia Q&As + 12% `alpaca-cleaned`), evaluated every 50 steps against a 150-item stratified validation split.
+3. **Stage 3 — Stage-2-Referenced RPO / DPO:** 579 hard-negative Sri Lanka preference pairs (`beta=0.1`, `0.15 * NLL` anchor) suppressing entity/date swaps and false-premise hallucinations.
 
 ## Quick Usage (`transformers` + `peft`)
 
@@ -70,7 +61,7 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-BASE_ID = "unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit"
+BASE_ID = "unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit"
 ADAPTER_ID = "{repo_id}"
 
 tokenizer = AutoTokenizer.from_pretrained(ADAPTER_ID)
@@ -107,7 +98,7 @@ print(tokenizer.decode(out[0][inputs.input_ids.shape[1]:], skip_special_tokens=T
 
 ## License & Attribution
 - **Adapter & Code:** Apache 2.0
-- **Base Model:** `unsloth/Qwen2.5-1.5B-unsloth-bnb-4bit` (Apache 2.0)
+- **Base Model:** `unsloth/Qwen2.5-1.5B-Instruct-unsloth-bnb-4bit` (Apache 2.0)
 - **Wikipedia Corpus:** CC BY-SA 4.0 · **Historical Books:** Public Domain (Project Gutenberg)
 """
 
@@ -176,7 +167,7 @@ def main() -> int:
         folder_path=str(args.adapter_dir),
         repo_id=repo_id,
         repo_type="model",
-        commit_message="Upload SRI-LANKA-GPT-1.5B Round 4 LoRA adapter",
+        commit_message="Upload SRI-LANKA-GPT V2 (Qwen2.5-1.5B-Instruct r=64 rsLoRA + RPO/DPO)",
     )
 
     print(f"\nDONE! Live public model repo: https://huggingface.co/{repo_id}")
