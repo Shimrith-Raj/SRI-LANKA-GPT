@@ -182,3 +182,11 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - V5 AI-judged fully correct: 23.0% / 62.0%.
   - V6 is not trained yet, so its results table is a placeholder for `benchmark_v6.py`.
 - **V6.1 Colab rerun started 2027-01-01 17:52 UTC** on an A100.
+
+- **V6.1 rerun done** (18:20 UTC, about 28 minutes including setup, about 4–5 units; runtime disconnected).
+  - Teacher self-check: rewrite 87% (1,579 of its 2,422 fails are passages under the 30-word floor, i.e. thin facts that were no longer padded), false_premise 84% (9 dropped by the new `no_wrong_name` check).
+  - Assembled V6 data: CPT 23,400 rows (~2.38M tokens, down from 2.78M once the padding went), short SFT 3,513, FP SFT 371, covering 1,935 of 1,960 facts.
+- **Helium recheck of V6.1** (60 items, seed 61, `dashboard/runs/datacheck_20270101_235505`):
+  - rewrite 15/15 (was 3/15), short_sft 14/15, pairs 11/15 (pairs were not regenerated; 2 of the 4 fails were already dropped by the teacher), false_premise 10/15. Overall 83.3% (was 56.7%).
+  - Of the items the teacher kept (which are what trains), Helium failed 7 of 48 (15%, was 35%).
+  - Remaining weak spot: false premises. Some are still real questions treated as false premises (Southern Province, Batticaloa vs Ampara). The FP set is small (371), so Helium could screen all of it.
