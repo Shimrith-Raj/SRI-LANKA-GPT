@@ -205,3 +205,35 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - The zip cell now picks up `*_smoke` files (it had zipped 0 files).
   - Smoke runs no longer zip merged models to Drive. This one wrote 3.2 GB + 7.5 GB of throwaway `merged_qwen3-*_v6_smoke.zip` to `MyDrive/SRI-LANKA-GPT-V6`; they are safe to delete by hand, since the Drive connector can't delete them.
 - `benchmark_v6.py` was checked against the real V6 output format: it reads 120 winner answers per smoke model (80 v1+v2, 40 v3), and Helium judged 6 of them end to end in 25 s.
+
+## V6 full training run (started 2027-01-02, run id `v6_20270101_203602`)
+- Colab, standard A100 40 GB (High-RAM off, about 9.6 units/h). Both models train in one notebook run. On 40 GB the 4B's CPT runs in pure bf16 (bs 2 × ga 8, `fp32_master=False`).
+- **Qwen3-1.7B finished** (~79 min). CPT took ~54 min. The dev-80 winner is **RPO**. Live Sonnet judge, fully correct:
+
+  | Set | Fully correct | Keyword |
+  |---|---|---|
+  | **eval v3 (fresh 200)** | **75/200 = 37.5%** (35 partial, 90 wrong) | 53.5% |
+  | v1+v2 (old 200) | 146/200 = 73.0% (v1 39/50, v2 107/150) | 75.5% |
+  | dev-80 | 50/80 = 62.5% | 70% |
+
+  - Per stage on dev-80: sft_epoch1 44, sft_epoch2 42, sft_soup 45, sft 47, rpo 50, grpo 50.
+  - The gap between v3 and the old 200 is contamination from tuning against the old 200; v3 is the honest score.
+  - A hand check of 6 v3 WRONG answers agreed with the judge every time. The model still confuses taught facts (Fort Frederick → "Dutch Reformed Church", 9th → 10th president, '43 Group → "Impresario Club").
+  - The 1.7B is far from 90% closed-book, so per the plan it needs Phase 4 (lookup) for 90%.
+- **Qwen3-4B:** CPT started ~21:58 UTC at ~0.75 it/s (4,314 steps, ~95 min), followed by SFT/RPO/GRPO/eval.
+- Confirm all scores with `scripts/benchmark_v6.py` once the eval JSONs are on Drive.
+
+## Dashboard redesign and per-model fix (2027-01-02)
+- **Bug:** one run holds both models, but the server keyed items, verdicts and stage results by `stage|id`, so 4B answers would have overwritten the 1.7B's and reused its verdicts.
+  - `dashboard/server.py` now keys everything by model (`model|stage|id`, including the judge queue and answer-hash cache).
+  - Old verdict lines without `model_key` belong to the run's first model. New verdicts carry `model_key`.
+  - The loss step restarts at 0 for each model.
+  - `/api/state`, `/api/items`, `/api/train` and `/api/scoreboard` take `?model=` (default: the model training now) and return `models`, `active_model` and `model_summary`.
+  - On startup the server reconnects the saved remote or file source.
+- **Redesign** (Opus agent, redesign skill):
+  - Top bar with tabs and a Settings drawer; the old sidebar is gone.
+  - Run summary with a 1.7B/4B switcher, stage, a step progress bar, judge and queue.
+  - Fully correct per set against the 90% target, and a 1.7B vs 4B table at the winner stage.
+  - Feed rows: question, then answer, then a small verdict label; gold and reference on expand.
+  - Dark grey palette with one accent. Green, amber and red are used only for verdicts. No gradients or emoji.
+- Verified on the live run: the 1.7B numbers are identical before and after, nothing was re-judged, and there are no console errors.

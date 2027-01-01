@@ -160,14 +160,23 @@ def concept_groups(item: dict) -> list[list[str]]:
 
 
 class RunState:
-    """Everything known about one run_id."""
+    """Everything known about one run_id.
+
+    One run_id can hold several models trained one after another (e.g. qwen3-1.7b then qwen3-4b) that
+    emit the same stage names and item ids, so items, stage results, verdicts, the answer cache and the
+    loss curve are all kept per model_key.
+    """
 
     def __init__(self, hub: "Hub", run_id: str, persist: bool):
         self.hub = hub
         self.run_id = run_id
         self.dir = RUNS_DIR / safe_name(run_id)
         self.persist = persist
-        self.model_key: Optional[str] = None
+        self.model_key: Optional[str] = None  # model_key of the latest event of any type
+        self.active_model: Optional[str] = None  # model_key of the latest status / train_log event
+        self.first_model: Optional[str] = None  # first model_key seen; owns legacy verdicts without model_key
+        self.models: list[str] = []  # in order of first appearance
+        self.mstatus: dict[str, dict] = {}  # model -> {stage, status_stage, status_message}
         self.stage: Optional[str] = None
         self.status_message = ""
         self.status_stage: Optional[str] = None
@@ -176,16 +185,15 @@ class RunState:
         self.seqs: set[int] = set()
         self.last_seq = -1
         self.n_events = 0
-        self.train: list[dict] = []
-        self.boundaries: list[dict] = []
-        self._train_stage: Optional[str] = None
-        self._stage_offset = 0
-        self._stage_last = 0
-        self.items: dict[str, dict] = {}  # "stage|id" -> item record
-        self.eval_stages: list[str] = []
-        self.stage_results: dict[str, dict] = {}  # "stage|set" -> event
-        self.verdicts: dict[str, dict] = {}  # "stage|id" -> verdict record
-        self.answer_cache: dict[str, dict] = {}  # hash(id, answer) -> verdict record
+        self.tr: dict[str, dict] = {}  # model -> {train, boundaries, stage, offset, last}
+        self.items: dict[str, dict] = {}  # "model|stage|id" -> item record
+        self.eval_stages: list[str] = []  # union over models (kept for older clients)
+        self.eval_stages_by: dict[str, list[str]] = {}  # model -> stages in order
+        self.stage_results: dict[str, dict] = {}  # "model|stage|set" -> event
+        self.verdicts: dict[str, dict] = {}  # "model|stage|id" -> verdict record
+        self.answer_cache: dict[tuple[str, str], dict] = {}  # (model, hash(id, answer)) -> verdict record
+        self.legacy_verdicts: dict[str, dict] = {}  # "stage|id" -> verdict saved before per-model keys
+        self.legacy_cache: dict[str, dict] = {}  # answer_hash -> legacy verdict
         self.judge_state: dict[str, str] = {}  # key -> pending|judging|done|error
         self.attempts: dict[str, int] = {}
         self.queued_at: dict[str, float] = {}
@@ -199,10 +207,17 @@ class RunState:
         if not p.exists():
             return
         for v in load_jsonl(p):
-            key = f"{v.get('stage')}|{v.get('id')}"
-            self.verdicts[key] = v
-            if v.get("answer_hash"):
-                self.answer_cache[v["answer_hash"]] = v
+            m = v.get("model_key")
+            if m:
+                self.verdicts[f"{m}|{v.get('stage')}|{v.get('id')}"] = v
+                if v.get("answer_hash"):
+                    self.answer_cache[(m, v["answer_hash"])] = v
+            else:
+                # Written before verdicts carried model_key: they belong to the run's first model,
+                # which is only known once events are read (see _add_item).
+                self.legacy_verdicts[f"{v.get('stage')}|{v.get('id')}"] = v
+                if v.get("answer_hash"):
+                    self.legacy_cache[v["answer_hash"]] = v
 
     def preload_events(self) -> None:
         p = self.dir / "events.jsonl"
@@ -244,42 +259,62 @@ class RunState:
         if ts:
             self.first_ts = self.first_ts or ts
             self.last_ts = ts
-        if ev.get("model_key"):
-            self.model_key = ev["model_key"]
+        m = ev.get("model_key") or self.model_key or "unknown"
+        self.model_key = m
+        if self.first_model is None:
+            self.first_model = m
+        if m not in self.models:
+            self.models.append(m)
+        ms = self.mstatus.setdefault(m, {"stage": None, "status_stage": None, "status_message": ""})
         t = ev.get("type")
+        if t in ("status", "train_log"):
+            self.active_model = m
         if t == "status":
             self.status_stage = ev.get("stage")
             self.status_message = ev.get("message", "")
             self.stage = ev.get("stage") or self.stage
+            ms["status_stage"] = ev.get("stage")
+            ms["status_message"] = ev.get("message", "")
+            ms["stage"] = ev.get("stage") or ms["stage"]
         elif t == "train_log":
-            self._add_train(ev)
+            self._add_train(ev, m, ms)
         elif t == "eval_item":
-            self._add_item(ev)
+            self._add_item(ev, m)
         elif t == "stage_result":
             st = ev.get("stage", "?")
-            if st not in self.eval_stages:
-                self.eval_stages.append(st)
-            self.stage_results[f"{st}|{ev.get('set')}"] = ev
+            self._note_stage(m, st)
+            self.stage_results[f"{m}|{st}|{ev.get('set')}"] = ev
         self.rev += 1
         return True
 
-    def _add_train(self, ev: dict) -> None:
+    def _note_stage(self, model: str, stage: str) -> None:
+        if stage not in self.eval_stages:
+            self.eval_stages.append(stage)
+        lst = self.eval_stages_by.setdefault(model, [])
+        if stage not in lst:
+            lst.append(stage)
+
+    def _add_train(self, ev: dict, model: str, ms: dict) -> None:
+        # The cumulative step ("gstep") restarts at 0 for each model.
+        tr = self.tr.setdefault(model, {"train": [], "boundaries": [], "stage": None, "offset": 0, "last": 0})
         stage = ev.get("stage", "?")
         step = ev.get("step") or 0
-        if stage != self._train_stage:
-            if self._train_stage is not None:
-                self._stage_offset += self._stage_last
-            self._train_stage = stage
-            self._stage_last = 0
-            self.boundaries.append({"stage": stage, "gstep": self._stage_offset})
-        self._stage_last = max(self._stage_last, int(ev.get("max_steps") or 0), int(step))
+        if stage != tr["stage"]:
+            if tr["stage"] is not None:
+                tr["offset"] += tr["last"]
+            tr["stage"] = stage
+            tr["last"] = 0
+            tr["boundaries"].append({"stage": stage, "gstep": tr["offset"]})
+        tr["last"] = max(tr["last"], int(ev.get("max_steps") or 0), int(step))
         if self.status_stage is None:
             self.stage = stage
-        self.train.append({
+        if ms["status_stage"] is None:
+            ms["stage"] = stage
+        tr["train"].append({
             "stage": stage,
             "step": step,
             "max_steps": ev.get("max_steps"),
-            "gstep": self._stage_offset + step,
+            "gstep": tr["offset"] + step,
             "epoch": ev.get("epoch"),
             "loss": ev.get("loss"),
             "lr": ev.get("lr"),
@@ -287,17 +322,25 @@ class RunState:
             "ts": ev.get("ts"),
         })
 
-    def _add_item(self, ev: dict) -> None:
+    def _add_item(self, ev: dict, model: str) -> None:
         stage = ev.get("stage", "?")
         item_id = ev.get("id", "?")
-        key = f"{stage}|{item_id}"
-        if stage not in self.eval_stages:
-            self.eval_stages.append(stage)
+        key = f"{model}|{stage}|{item_id}"
+        self._note_stage(model, stage)
         gold = self.hub.gold.get(item_id, {})
         answer = ev.get("answer") or ""
         ahash = hashlib.sha1(f"{item_id}\x00{answer.strip()}".encode("utf-8")).hexdigest()[:16]
+        if model == self.first_model:
+            # Adopt a verdict saved before verdicts carried model_key (in memory only; the file is unchanged).
+            legacy = self.legacy_verdicts.pop(f"{stage}|{item_id}", None)
+            if legacy is not None and key not in self.verdicts:
+                self.verdicts[key] = {**legacy, "model_key": model}
+            lc = self.legacy_cache.get(ahash)
+            if lc is not None and (model, ahash) not in self.answer_cache:
+                self.answer_cache[(model, ahash)] = {**lc, "model_key": model}
         rec = {
             "key": key,
+            "model": model,
             "stage": stage,
             "set": ev.get("set") or set_of(item_id),
             "id": item_id,
@@ -319,9 +362,9 @@ class RunState:
         self.items[key] = rec
         if key in self.verdicts:
             self.judge_state[key] = "done"
-        elif ahash in self.answer_cache:
-            cached = dict(self.answer_cache[ahash])
-            cached.update({"stage": stage, "set": rec["set"], "cached": True, "ts": now_iso()})
+        elif (model, ahash) in self.answer_cache:
+            cached = dict(self.answer_cache[(model, ahash)])
+            cached.update({"stage": stage, "set": rec["set"], "model_key": model, "cached": True, "ts": now_iso()})
             self.verdicts[key] = cached
             self.judge_state[key] = "done"
             self.save_verdict(cached)
@@ -350,16 +393,63 @@ class RunState:
             })
         return out
 
-    def pending_keys(self, sets: list[str]) -> list[str]:
+    def pending_keys(self, sets: list[str], model: Optional[str] = None) -> list[str]:
         return [
             k for k, s in self.judge_state.items()
             if s == "pending" and self.items.get(k, {}).get("set") in sets
+            and (model is None or self.items[k].get("model") == model)
         ]
 
-    def scoreboard(self, stage: Optional[str]) -> dict:
+    def pick_model(self, model: Optional[str]) -> Optional[str]:
+        """The requested model if this run has it, else the active one (latest status / train_log)."""
+        if model and model in self.models:
+            return model
+        return self.active_model or (self.models[-1] if self.models else None)
+
+    def train_of(self, model: Optional[str]) -> dict:
+        return self.tr.get(model or "", {"train": [], "boundaries": []})
+
+    def model_summary(self) -> list[dict]:
+        """Per model and set: fully correct at the winner stage (or the latest stage that has the set)."""
+        out = []
+        for m in self.models:
+            stages = self.eval_stages_by.get(m, [])
+            if not stages:
+                out.append({"model": m, "winner_stage": None, "sets": {}})
+                continue
+            winner = None
+            for st in stages:
+                if any(self.stage_results.get(f"{m}|{st}|{s}", {}).get("winner") for s in SETS):
+                    winner = st
+            rows_by: dict[tuple[str, str], list[dict]] = {}
+            for r in self.items.values():
+                if r["model"] == m:
+                    rows_by.setdefault((r["stage"], r["set"]), []).append(r)
+            sets = {}
+            for s in SETS:
+                st = winner if winner and (winner, s) in rows_by else next(
+                    (x for x in reversed(stages) if (x, s) in rows_by), None)
+                if st is None:
+                    continue
+                rows = rows_by[(st, s)]
+                correct = judged = 0
+                for r in rows:
+                    v = self.verdicts.get(r["key"], {}).get("verdict")
+                    if v in VERDICTS:
+                        judged += 1
+                        correct += v == "CORRECT"
+                sets[s] = {"stage": st, "n": len(rows), "judged": judged, "correct": correct,
+                           "fc_pct": round(100 * correct / judged, 1) if judged else None}
+            out.append({"model": m, "winner_stage": winner, "sets": sets})
+        return out
+
+    def scoreboard(self, stage: Optional[str], model: Optional[str] = None) -> dict:
+        model = self.pick_model(model)
+        stages = self.eval_stages_by.get(model, []) if model else []
         if stage is None:
-            stage = self.eval_stages[-1] if self.eval_stages else None
-        rows = [r for r in self.items.values() if r["stage"] == stage]
+            stage = stages[-1] if stages else None
+        mrows = [r for r in self.items.values() if r["model"] == model]
+        rows = [r for r in mrows if r["stage"] == stage]
 
         def agg(group_rows: list[dict]) -> dict:
             n = len(group_rows)
@@ -387,11 +477,11 @@ class RunState:
             return [{"name": g, **agg(groups[g])} for g in order if g in groups]
 
         comparison = []
-        for st in self.eval_stages:
-            st_rows = [r for r in self.items.values() if r["stage"] == st]
+        for st in stages:
+            st_rows = [r for r in mrows if r["stage"] == st]
             per_set = {}
             for s in SETS:
-                sr = self.stage_results.get(f"{st}|{s}")
+                sr = self.stage_results.get(f"{model}|{st}|{s}")
                 srows = [r for r in st_rows if r["set"] == s]
                 if not sr and not srows:
                     continue
@@ -406,8 +496,12 @@ class RunState:
             comparison.append({"stage": st, "sets": per_set, "overall": agg(st_rows)})
 
         return {
+            "model": model,
+            "models": self.models,
+            "active_model": self.active_model,
+            "model_summary": self.model_summary(),
             "stage": stage,
-            "stages": self.eval_stages,
+            "stages": stages,
             "target_pct": TARGET_PCT,
             "overall": agg(rows),
             "by_set": by("set"),
@@ -913,11 +1007,11 @@ async def run_batch(rs: RunState, keys: list[str], provider: str, model: str,
             if rec["id"] in got:
                 verdict, reason = got[rec["id"]]
                 v = {"id": rec["id"], "verdict": verdict, "reason": reason, "stage": rec["stage"],
-                     "set": rec["set"], "judge_provider": provider, "judge_model": model,
+                     "set": rec["set"], "model_key": rec["model"], "judge_provider": provider, "judge_model": model,
                      "judge_model_resolved": res.get("resolved_model", model), "latency_s": res["latency_s"],
                      "batch_n": len(keys), "answer_hash": rec["answer_hash"], "ts": now_iso()}
                 rs.verdicts[k] = v
-                rs.answer_cache[rec["answer_hash"]] = v
+                rs.answer_cache[(rec["model"], rec["answer_hash"])] = v
                 rs.judge_state[k] = "done"
                 rs.save_verdict(v)
             else:
@@ -1130,6 +1224,13 @@ async def lifespan(_app: FastAPI):
              asyncio.create_task(dc_loop())]
     if AUTO_FILE:
         await start_source("file", path=AUTO_FILE)
+    else:
+        # Resume the saved live source after a restart (replays are not resumed).
+        sc = hub.config["source"]
+        if sc.get("kind") == "remote" and sc.get("url"):
+            await start_source("remote", url=sc["url"], token=sc.get("token", ""))
+        elif sc.get("kind") == "file" and sc.get("path"):
+            await start_source("file", path=sc["path"])
     yield
     await stop_source()
     for t in tasks:
@@ -1147,38 +1248,44 @@ async def index() -> FileResponse:
 
 
 @app.get("/api/state")
-async def api_state(run: Optional[str] = None) -> dict:
+async def api_state(run: Optional[str] = None, model: Optional[str] = None) -> dict:
     rs = hub.run(run)
     j = hub.config["judge"]
-    provider, model = hub.active_judge()
+    jprovider, jmodel = hub.active_judge()
     info: dict[str, Any] = {
         "runs": list(hub.runs),
         "current": hub.current,
         "source": hub.source,
         "source_config": {k: v for k, v in hub.config["source"].items()},
-        "judge": {**j, "active": hub.judge_active, "active_provider": provider, "active_model": model,
+        "judge": {**j, "active": hub.judge_active, "active_provider": jprovider, "active_model": jmodel,
                   "busy": hub.judge_busy, "last": hub.judge_last},
         "banner": hub.banner,
         "gold_items": len(hub.gold),
         "run": None,
     }
     if rs:
-        states = [rs.judge_state.get(k) for k in rs.items]
+        m = rs.pick_model(model)
+        ms = rs.mstatus.get(m or "", {})
+        mkeys = [k for k, r in rs.items.items() if r["model"] == m]
+        states = [rs.judge_state.get(k) for k in mkeys]
         info["run"] = {
             "run_id": rs.run_id,
-            "model_key": rs.model_key,
-            "stage": rs.stage,
-            "status_stage": rs.status_stage,
-            "status_message": rs.status_message,
+            "model_key": m,  # the model this view is about (requested, else active)
+            "models": rs.models,
+            "active_model": rs.active_model,
+            "stage": ms.get("stage"),
+            "status_stage": ms.get("status_stage"),
+            "status_message": ms.get("status_message", ""),
             "first_ts": rs.first_ts,
             "last_ts": rs.last_ts,
             "n_events": rs.n_events,
             "last_seq": rs.last_seq,
             "rev": rs.rev,
-            "n_items": len(rs.items),
-            "n_train": len(rs.train),
-            "eval_stages": rs.eval_stages,
-            "queue": len(rs.pending_keys(j["sets"])),
+            "n_items": len(mkeys),
+            "n_train": len(rs.train_of(m)["train"]),
+            "eval_stages": rs.eval_stages_by.get(m or "", []),
+            "queue": len(rs.pending_keys(j["sets"], m)),
+            "queue_all_models": len(rs.pending_keys(j["sets"])),
             "judging": states.count("judging"),
             "judged": states.count("done"),
             "judge_errors": states.count("error"),
@@ -1187,29 +1294,33 @@ async def api_state(run: Optional[str] = None) -> dict:
 
 
 @app.get("/api/items")
-async def api_items(run: Optional[str] = None, since_rev: int = 0) -> dict:
+async def api_items(run: Optional[str] = None, since_rev: int = 0, model: Optional[str] = None) -> dict:
     rs = hub.run(run)
     if not rs:
         return {"rev": 0, "items": []}
-    items = [rs.item_view(r) for r in rs.items.values() if r.get("rev", 0) > since_rev]
-    return {"rev": rs.rev, "items": items}
+    m = rs.pick_model(model)
+    items = [rs.item_view(r) for r in rs.items.values() if r.get("rev", 0) > since_rev and r["model"] == m]
+    return {"rev": rs.rev, "model": m, "items": items}
 
 
 @app.get("/api/train")
-async def api_train(run: Optional[str] = None, since: int = 0) -> dict:
+async def api_train(run: Optional[str] = None, since: int = 0, model: Optional[str] = None) -> dict:
     rs = hub.run(run)
     if not rs:
         return {"next": 0, "logs": [], "boundaries": []}
-    return {"next": len(rs.train), "logs": rs.train[since:], "boundaries": rs.boundaries}
+    m = rs.pick_model(model)
+    tr = rs.train_of(m)
+    return {"model": m, "next": len(tr["train"]), "logs": tr["train"][since:], "boundaries": tr["boundaries"]}
 
 
 @app.get("/api/scoreboard")
-async def api_scoreboard(run: Optional[str] = None, stage: Optional[str] = None) -> dict:
+async def api_scoreboard(run: Optional[str] = None, stage: Optional[str] = None, model: Optional[str] = None) -> dict:
     rs = hub.run(run)
     if not rs:
-        return {"stage": None, "stages": [], "target_pct": TARGET_PCT, "by_set": [], "by_category": [],
-                "by_pillar": [], "comparison": [], "overall": None}
-    return rs.scoreboard(stage or None)
+        return {"model": None, "models": [], "active_model": None, "model_summary": [], "stage": None, "stages": [],
+                "target_pct": TARGET_PCT, "by_set": [], "by_category": [], "by_pillar": [], "comparison": [],
+                "overall": None}
+    return rs.scoreboard(stage or None, model or None)
 
 
 @app.get("/api/models")

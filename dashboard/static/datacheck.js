@@ -38,6 +38,7 @@
   // ------------------------------------------------------------------ view switching
   function setView(view) {
     D.view = view;
+    currentView = view; // shared with app.js (drawer auto-open)
     document.querySelectorAll("#viewTabs .tab").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
     $("sideTrain").classList.toggle("hidden", view !== "train");
     $("mainTrain").classList.toggle("hidden", view !== "train");
@@ -76,7 +77,7 @@
         fallback_provider: $("dcFbProvider").value, fallback_model: $("dcFbModel").value,
         batch_size: parseInt($("dcBatch").value, 10) || 8,
       });
-    } catch (e) { alert(e.message); }
+    } catch (e) { notify(e.message, "error"); }
     poll();
   }
   const defModel = (p) => (p === "claude" ? "sonnet" : "gemini-helium-low");
@@ -90,7 +91,7 @@
   async function doLoad() {
     $("dcLoad").disabled = true;
     try { await post("/api/dc/load", { folder: folderValue() }); resetItems(); }
-    catch (e) { alert(e.message); }
+    catch (e) { notify(e.message, "error"); }
     finally { $("dcLoad").disabled = false; poll(); }
   }
   async function doDraw() {
@@ -98,13 +99,13 @@
     try {
       await post("/api/dc/sample", { size: parseInt($("dcSize").value, 10) || 60, seed: parseInt($("dcSeed").value, 10) || 0, allocation: $("dcAlloc").value });
       resetItems(); loadSessions();
-    } catch (e) { alert(e.message); }
+    } catch (e) { notify(e.message, "error"); }
     finally { $("dcDraw").disabled = false; poll(); }
   }
   $("dcLoad").onclick = doLoad;
   $("dcDraw").onclick = doDraw;
   $("dcStart").onclick = async () => {
-    try { const r = await post("/api/dc/start"); if (r.note) alert(r.note); } catch (e) { alert(e.message); }
+    try { const r = await post("/api/dc/start"); if (r.note) notify(r.note); } catch (e) { notify(e.message, "error"); }
     poll();
   };
   $("dcStop").onclick = async () => { await post("/api/dc/stop"); poll(); };
@@ -112,8 +113,8 @@
   $("dcPrimary").onclick = async () => { await post("/api/dc/use_primary"); poll(); };
   $("dcBannerClose").onclick = async () => { await post("/api/dc/banner/dismiss"); poll(); };
   $("dcExport").onclick = async () => {
-    try { const r = await post("/api/dc/export_failed"); alert(`Wrote ${r.n} failed id${r.n === 1 ? "" : "s"} to\n${r.path}`); }
-    catch (e) { alert(e.message); }
+    try { const r = await post("/api/dc/export_failed"); notify(`Wrote ${r.n} failed id${r.n === 1 ? "" : "s"} to\n${r.path}`); }
+    catch (e) { notify(e.message, "error"); }
   };
   async function loadSessions() {
     try {
@@ -177,10 +178,10 @@
     if (sum) lines.push(el("div", {}, `judged ${sum.judged}/${sum.sampled} · errors ${sum.errors}`));
     if (last.ts) {
       lines.push(el("div", {}, `last call ${last.provider}/${last.model}: `,
-        last.ok ? `${last.judged}/${last.n} ok` : el("span", { style: { color: "#fca5a5" } }, `${last.kind}: ${(last.error || "").slice(0, 140)}`),
+        last.ok ? `${last.judged}/${last.n} ok` : el("span", { class: "err-text" }, `${last.kind}: ${(last.error || "").slice(0, 140)}`),
         ` in ${last.latency_s}s`));
     } else lines.push(el("div", {}, "no checker calls yet"));
-    if (st.busy) lines.push(el("div", {}, "⏳ checking…"));
+    if (st.busy) lines.push(el("div", {}, "checking a batch now"));
     clear($("dcJudgeInfo"), lines);
     $("dcPrimary").classList.toggle("hidden", j.active !== "fallback");
     const running = st.running || st.busy;
@@ -221,9 +222,9 @@
     clear($("dcOverall"),
       el("div", {}, el("div", { class: `big ${s.pass_pct >= 90 ? "hit" : ""}` }, fmt(s.pass_pct)),
         el("div", { class: "lbl" }, `judge pass rate (${s.judged}/${s.sampled} judged)`)),
-      el("div", {}, el("div", { class: "big", style: { fontSize: "16px", paddingTop: "6px" } }, s.lo_pct === null ? "–" : `${fmt(s.lo_pct)} – ${fmt(s.hi_pct)}`),
+      el("div", {}, el("div", { class: "big mid" }, s.lo_pct === null ? "–" : `${fmt(s.lo_pct)} – ${fmt(s.hi_pct)}`),
         el("div", { class: "lbl" }, "95% interval for the sample")),
-      el("div", {}, el("div", { class: "big", style: { fontSize: "16px", paddingTop: "6px" } }, `${s.pass} / ${s.fail}`),
+      el("div", {}, el("div", { class: "big mid" }, `${s.pass} / ${s.fail}`),
         el("div", { class: "lbl" }, `pass / fail${s.errors ? ` · ${s.errors} judge errors` : ""}${s.pending ? ` · ${s.pending} to go` : ""}`)));
     clear($("dcKindBars"), s.per_kind.filter((k) => k.sampled).map((k) =>
       barRow(k.kind, k.pass_pct, k.lo_pct, k.hi_pct,
@@ -232,8 +233,8 @@
 
     const projBlock = (p, label, note) => {
       if (!p) return null;
-      return el("div", {},
-        el("div", { class: "small", style: { marginBottom: "4px" } }, label),
+      return el("div", { class: "proj-block" },
+        el("div", { class: "small" }, label),
         el("div", { class: "proj" },
           el("div", {}, el("div", { class: `big ${p.pass_pct >= 90 ? "hit" : ""}` }, fmt(p.pass_pct)), el("div", { class: "lbl" }, `pass, 95% ${fmt(p.lo_pct)} – ${fmt(p.hi_pct)}`)),
           el("div", {}, el("div", { class: "big" }, `≈ ${p.fail_items.toLocaleString()}`), el("div", { class: "lbl" }, `failing of ${p.population.toLocaleString()} items (${p.fail_lo.toLocaleString()} – ${p.fail_hi.toLocaleString()})`))),
@@ -245,7 +246,7 @@
     clear($("dcProjection"),
       s.projection_all || kept ? null : el("div", { class: "small" }, "Nothing judged yet."),
       projBlock(s.projection_all, "All generated items with source facts", "Each kind is weighted by its share of the folder."),
-      kept ? el("div", { style: { height: "10px" } }) : null, kept);
+      kept);
 
     const maxFt = Math.max(1, ...Object.values(s.failure_types));
     clear($("dcFailTypes"), s.fail ? FTYPES.filter((t) => s.failure_types[t]).map((t) =>
@@ -262,7 +263,7 @@
       clear($("dcAgreement"),
         el("div", { class: "overall" },
           el("div", {}, el("div", { class: "big" }, fmt(a.agree_pct)), el("div", { class: "lbl" }, `agree (${a.agree}/${a.n})`)),
-          el("div", {}, el("div", { class: "big", style: { fontSize: "16px", paddingTop: "6px" } }, a.kappa === null ? "–" : a.kappa.toFixed(2)), el("div", { class: "lbl" }, "Cohen's kappa"))),
+          el("div", {}, el("div", { class: "big mid" }, a.kappa === null ? "–" : a.kappa.toFixed(2)), el("div", { class: "lbl" }, "Cohen's kappa"))),
         el("table", { class: "cm" },
           el("tr", {}, el("th", {}, ""), el("th", {}, "judge PASS"), el("th", {}, "judge FAIL")),
           el("tr", {}, el("td", {}, "teacher PASS"), el("td", { class: "agree" }, a.teacher_pass_judge_pass), el("td", { class: "dis", title: "the teacher kept these but the judge found a problem" }, a.teacher_pass_judge_fail)),
@@ -287,33 +288,38 @@
     }
     return true;
   }
+  // Source facts start open for FAIL items and closed otherwise; a user's own open/close is remembered.
+  const srcOpen = new Map();
+  $("dcFeed").addEventListener("toggle", (e) => {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (id) srcOpen.set(id, e.target.open);
+  }, true);
   function itemNode(it) {
-    const vlabel = it.verdict || (it.state === "judging" ? "checking…" : it.state === "error" ? "judge error" : "pending");
+    const vlabel = it.verdict ? (it.verdict === "PASS" ? "Pass" : "Fail") : it.state === "judging" ? "checking" : it.state === "error" ? "judge error" : "pending";
     const vclass = it.verdict || it.state || "pending";
-    const meta = [it.id, it.style, it.pillar].filter(Boolean).join(" · ");
+    const sep = () => el("span", { class: "sep" }, "·");
+    const meta = [it.kind, it.style, it.pillar].filter(Boolean).flatMap((x, i) => (i ? [sep(), x] : [x]));
     const teacher = it.teacher_verdict
-      ? el("span", { class: `badge b-t-${it.teacher_verdict}`, title: it.teacher_reason ? `teacher reason: ${it.teacher_reason}` : "teacher self-check (verify.jsonl)" }, `TEACHER ${it.teacher_verdict}`)
-      : el("span", { class: "badge b-t-none", title: "no teacher verdict in verify.jsonl" }, "TEACHER –");
-    const sources = el("details", { class: "src", open: "" },
-      el("summary", {}, `Source facts (${it.sources.reduce((n, s) => n + s.atomic_facts.length, 0)})`),
-      it.sources.map((s, i) => [
+      ? el("span", { title: it.teacher_reason ? `teacher reason: ${it.teacher_reason}` : "teacher self-check (verify.jsonl)" }, `teacher ${it.teacher_verdict.toLowerCase()}`)
+      : el("span", { title: "no teacher verdict in verify.jsonl" }, "teacher –");
+    const isOpen = srcOpen.has(it.id) ? srcOpen.get(it.id) : it.verdict === "FAIL";
+    const sources = el("details", { class: "src", open: isOpen ? "" : null, "data-id": it.id },
+      el("summary", {}, `source facts (${it.sources.reduce((n, s) => n + s.atomic_facts.length, 0)})`),
+      el("div", { class: "src-body" }, it.sources.map((s, i) => [
         el("div", { class: "fact-head" }, it.sources.length > 1 ? `Fact ${"AB"[i] || i + 1} · ` : "", s.fact_id, s.entity ? ` · ${s.entity}` : ""),
         el("ul", {}, s.atomic_facts.map((f) => el("li", {}, f))),
         s.bank_answer ? el("div", { class: "bank", title: s.bank_source || null }, `Fact bank (context only, not used for grading): ${s.bank_question} → ${s.bank_answer}`) : null,
-      ]));
-    return el("div", { class: `item dc-item ${it.verdict || ""}` },
-      el("div", { class: "item-head" },
-        el("span", { class: "badge b-kind" }, it.kind),
-        el("span", { class: "meta" }, meta),
-        teacher,
-        el("span", { class: `badge b-${vclass}` }, vlabel),
-        it.failure_type ? el("span", { class: "badge b-ft" }, it.failure_type) : null),
-      it.question ? el("div", { class: "q" }, `Q: ${it.question}`) : null,
-      el("div", { class: "a" }, it.question ? `A: ${it.text}` : it.text),
-      it.confusers && it.confusers.length ? el("div", { class: "ref" }, `Confusers: ${it.confusers.join(", ")}`) : null,
-      sources,
+      ])));
+    return el("article", { class: "item" },
+      el("div", { class: "item-top" },
+        el("div", { class: it.question ? "q" : "q text-only" }, it.question || it.text),
+        el("span", { class: `verdict v-${vclass}`, title: it.failure_type || null }, it.failure_type ? `${vlabel} · ${it.failure_type}` : vlabel)),
+      it.question ? el("div", { class: "a" }, it.text) : null,
       it.reason ? el("div", { class: "reason" }, it.reason, " ", el("span", { class: "who" }, `— ${it.judge_provider}/${it.judge_model}`)) : null,
-      it.teacher_reason ? el("div", { class: "ref" }, `Teacher rejected it: ${it.teacher_reason}`) : null);
+      it.teacher_reason ? el("div", { class: "reason" }, `Teacher rejected it: ${it.teacher_reason}`) : null,
+      el("div", { class: "meta" }, meta, sep(), teacher, sep(), el("span", { class: "id" }, it.id)),
+      it.confusers && it.confusers.length ? el("div", { class: "ref" }, `Confusers: ${it.confusers.join(", ")}`) : null,
+      sources);
   }
   function renderFeed() {
     if (!D.dirty) return;
@@ -325,7 +331,7 @@
     $("dcFeedCount").textContent = `${shown.length} of ${all.length}${shown.length > 300 ? " (first 300 shown)" : ""}`;
     const feed = $("dcFeed"), keep = feed.scrollTop;
     clear(feed, shown.length ? shown.slice(0, 300).map(itemNode)
-      : el("div", { class: "empty" }, all.length ? "No items match the filters." : "No sample yet. Load a folder and draw a sample on the left."));
+      : el("div", { class: "empty" }, all.length ? "No items match the filters." : "No sample yet. Load a folder and draw a sample in Settings."));
     feed.scrollTop = keep;
   }
 
@@ -343,6 +349,7 @@
         if (stale && sid) st = await api("/api/dc/state?since_rev=0");
       }
       D.st = st;
+      decideDrawer("dc", !st.sample); // open the settings drawer on first visit when there is no sample yet
       if (!D.cfgLoaded) {
         applyConfig(st.config);
         $("dcFolder").value = st.config.folder || st.default_folder || "";
