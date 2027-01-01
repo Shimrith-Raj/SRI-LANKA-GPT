@@ -23,6 +23,7 @@ Strict Two-Layer Zero-Leakage Guard against BOTH Eval v1 (50) and Eval v2 (150):
 
 from __future__ import annotations
 
+import difflib
 import json
 import random
 import re
@@ -295,6 +296,11 @@ def is_leaked(
         for et in eval_token_sets:
             if len(et) >= 3 and jaccard(toks, et) >= thresh:
                 return True
+    # V6: catch rephrasings that keep the eval wording ("why did X shrink" vs "did X reduce").
+    for en in eval_norms:
+        sm = difflib.SequenceMatcher(None, np, en)
+        if sm.real_quick_ratio() >= 0.8 and sm.quick_ratio() >= 0.8 and sm.ratio() >= 0.8:
+            return True
     return False
 
 

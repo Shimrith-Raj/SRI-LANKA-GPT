@@ -1,0 +1,201 @@
+{
+  "grader": "scripts/grading.py",
+  "models": {
+    "qwen3-4b": {
+      "eval_200": {
+        "total": 200,
+        "old_passed": 164,
+        "new_passed": 178,
+        "by_category": {
+          "core_factual": {
+            "old": 84,
+            "new": 86,
+            "total": 100
+          },
+          "false_premise": {
+            "old": 18,
+            "new": 23,
+            "total": 30
+          },
+          "robustness_retention": {
+            "old": 20,
+            "new": 20,
+            "total": 20
+          },
+          "v1_core": {
+            "old": 42,
+            "new": 49,
+            "total": 50
+          }
+        },
+        "fail_to_pass": [
+          "eval__ancient_medieval_history__005",
+          "eval__geography_climate__001",
+          "eval__cuisine_food__004",
+          "eval__cuisine_food__005",
+          "eval__unesco_landmarks__001",
+          "eval__unesco_landmarks__002",
+          "eval__people_languages_society__005",
+          "eval_v2__false_premise__013",
+          "eval_v2__core_factual__048",
+          "eval_v2__false_premise__072",
+          "eval_v2__core_factual__078",
+          "eval_v2__false_premise__103",
+          "eval_v2__false_premise__116",
+          "eval_v2__false_premise__118",
+          "eval_v2__false_premise__133"
+        ],
+        "pass_to_fail": [
+          "eval_v2__false_premise__027"
+        ],
+        "still_failing": [
+          "eval__religions_philosophy__004",
+          "eval_v2__core_factual__004",
+          "eval_v2__core_factual__007",
+          "eval_v2__false_premise__011",
+          "eval_v2__false_premise__012",
+          "eval_v2__false_premise__026",
+          "eval_v2__false_premise__027",
+          "eval_v2__false_premise__041",
+          "eval_v2__core_factual__053",
+          "eval_v2__core_factual__054",
+          "eval_v2__core_factual__069",
+          "eval_v2__core_factual__076",
+          "eval_v2__core_factual__079",
+          "eval_v2__core_factual__082",
+          "eval_v2__false_premise__088",
+          "eval_v2__core_factual__100",
+          "eval_v2__core_factual__109",
+          "eval_v2__core_factual__110",
+          "eval_v2__core_factual__114",
+          "eval_v2__core_factual__121",
+          "eval_v2__core_factual__124",
+          "eval_v2__false_premise__147"
+        ]
+      }
+    },
+    "qwen3-1.7b": {
+      "eval_200": {
+        "total": 200,
+        "old_passed": 112,
+        "new_passed": 117,
+        "by_category": {
+          "core_factual": {
+            "old": 45,
+            "new": 47,
+            "total": 100
+          },
+          "false_premise": {
+            "old": 14,
+            "new": 15,
+            "total": 30
+          },
+          "robustness_retention": {
+            "old": 18,
+            "new": 18,
+            "total": 20
+          },
+          "v1_core": {
+            "old": 35,
+            "new": 37,
+            "total": 50
+          }
+        },
+        "fail_to_pass": [
+          "eval__unesco_landmarks__001",
+          "eval__unesco_landmarks__002",
+          "eval_v2__core_factual__048",
+          "eval_v2__core_factual__078",
+          "eval_v2__false_premise__116"
+        ],
+        "pass_to_fail": [],
+        "still_failing": [
+          "eval__ancient_medieval_history__004",
+          "eval__ancient_medieval_history__005",
+          "eval__colonial_modern_history__003",
+          "eval__colonial_modern_history__004",
+          "eval__geography_climate__002",
+          "eval__cuisine_food__005",
+          "eval__culture_arts_festivals__002",
+          "eval__religions_philosophy__003",
+          "eval__religions_philosophy__004",
+          "eval__wildlife_biodiversity__001",
+          "eval__wildlife_biodiversity__002",
+          "eval__wildlife_biodiversity__005",
+          "eval__people_languages_society__005",
+          "eval_v2__core_factual__003",
+          "eval_v2__core_factual__004",
+          "eval_v2__core_factual__007",
+          "eval_v2__core_factual__008",
+          "eval_v2__core_factual__009",
+          "eval_v2__core_factual__010",
+          "eval_v2__false_premise__011",
+          "eval_v2__false_premise__013",
+          "eval_v2__core_factual__016",
+          "eval_v2__core_factual__017",
+          "eval_v2__core_factual__018",
+          "eval_v2__core_factual__020",
+          "eval_v2__core_factual__022",
+          "eval_v2__core_factual__023",
+          "eval_v2__false_premise__027",
+          "eval_v2__core_factual__033",
+          "eval_v2__core_factual__040",
+          "eval_v2__false_premise__041",
+          "eval_v2__false_premise__043",
+          "eval_v2__core_factual__047",
+          "eval_v2__core_factual__049",
+          "eval_v2__core_factual__050",
+          "eval_v2__core_factual__051",
+          "eval_v2__core_factual__053",
+          "eval_v2__core_factual__054",
+          "eval_v2__false_premise__056",
+          "eval_v2__false_premise__057",
+          "eval_v2__robustness_retention__059",
+          "eval_v2__core_factual__061",
+          "eval_v2__core_factual__065",
+          "eval_v2__core_factual__067",
+          "eval_v2__core_factual__068",
+          "eval_v2__core_factual__069",
+          "eval_v2__core_factual__070",
+          "eval_v2__false_premise__071",
+          "eval_v2__false_premise__072",
+          "eval_v2__false_premise__073",
+          "eval_v2__robustness_retention__074",
+          "eval_v2__core_factual__077",
+          "eval_v2__core_factual__080",
+          "eval_v2__core_factual__082",
+          "eval_v2__core_factual__084",
+          "eval_v2__core_factual__092",
+          "eval_v2__core_factual__093",
+          "eval_v2__core_factual__094",
+          "eval_v2__core_factual__096",
+          "eval_v2__core_factual__098",
+          "eval_v2__core_factual__100",
+          "eval_v2__false_premise__103",
+          "eval_v2__core_factual__109",
+          "eval_v2__core_factual__110",
+          "eval_v2__core_factual__112",
+          "eval_v2__core_factual__113",
+          "eval_v2__core_factual__114",
+          "eval_v2__core_factual__115",
+          "eval_v2__false_premise__118",
+          "eval_v2__core_factual__122",
+          "eval_v2__core_factual__123",
+          "eval_v2__core_factual__124",
+          "eval_v2__core_factual__126",
+          "eval_v2__core_factual__127",
+          "eval_v2__core_factual__129",
+          "eval_v2__core_factual__130",
+          "eval_v2__false_premise__131",
+          "eval_v2__false_premise__133",
+          "eval_v2__core_factual__141",
+          "eval_v2__core_factual__142",
+          "eval_v2__core_factual__143",
+          "eval_v2__core_factual__145",
+          "eval_v2__false_premise__147"
+        ]
+      }
+    }
+  },
+  "dev_80_answers_found": false
+}
