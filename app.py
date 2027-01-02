@@ -50,6 +50,17 @@ def _detect_adapter_version(folder: str, default_ver: str) -> str:
 
 
 ADAPTER_CATALOG: Dict[str, Dict[str, str]] = {
+    # V6: full fine-tuned CPT + LoRA merged into one 16-bit model folder (loaded here in 4-bit NF4)
+    "v6-qwen3-4b": {
+        "label": "V6 · Qwen3-4B-2507 (merged, 4-bit)",
+        "short": "V6 Qwen3-4B",
+        "path": "models/merged_qwen3-4b_v6",
+    },
+    "v6-qwen3-1.7b": {
+        "label": "V6 · Qwen3-1.7B (merged, 4-bit)",
+        "short": "V6 Qwen3-1.7B",
+        "path": "models/merged_qwen3-1.7b_v6",
+    },
     "qwen3-4b": {
         "label": f"{_detect_adapter_version('models/lora_qwen3-4b', 'V4')} · Qwen3-4B-2507 (Max Accuracy)",
         "short": "Qwen3-4B-2507",
@@ -69,7 +80,7 @@ ADAPTER_CATALOG: Dict[str, Dict[str, str]] = {
 
 
 def pick_default_model_key() -> str:
-    for key in ("qwen3-4b", "qwen3-1.7b", "qwen2.5-1.5b"):
+    for key in ("v6-qwen3-4b", "v6-qwen3-1.7b", "qwen3-4b", "qwen3-1.7b", "qwen2.5-1.5b"):
         if Path(ADAPTER_CATALOG[key]["path"]).exists():
             return key
     return "qwen2.5-1.5b"
@@ -274,6 +285,34 @@ class ModelEngine:
             max_mem = {0: "3750MiB", "cpu": "12GiB"} if self.device == "cuda" else None
             base_model = None
             last_exc = None
+
+            is_merged = (ADAPTER_DIR / "config.json").exists() and not (ADAPTER_DIR / "adapter_config.json").exists()
+            if is_merged:
+                self.status_message = f"Loading merged model {ADAPTER_DIR} in 4-bit NF4..."
+                bnb_cfg = BitsAndBytesConfig(
+                    load_in_4bit=True,
+                    bnb_4bit_compute_dtype=torch.float16,
+                    bnb_4bit_quant_type="nf4",
+                    bnb_4bit_use_double_quant=True,
+                    llm_int8_enable_fp32_cpu_offload=True,
+                )
+                kwargs = {
+                    "quantization_config": bnb_cfg,
+                    "device_map": "auto" if self.device == "cuda" else "cpu",
+                    "low_cpu_mem_usage": True,
+                }
+                if max_mem:
+                    kwargs["max_memory"] = max_mem
+                merged = AutoModelForCausalLM.from_pretrained(str(ADAPTER_DIR), **kwargs)
+                merged.eval()
+                self.base_model_id = str(ADAPTER_DIR)
+                self.model = merged
+                self.ready = True
+                self.loading = False
+                self.status_message = f"Ready on {self.gpu_name}"
+                print(f"[READY] Loaded merged {ADAPTER_DIR} on {self.gpu_name} "
+                      f"(VRAM used: {self.get_vram_used_mb()} / {self.vram_total_mb} MB)")
+                return
 
             primary_base, fallback_base = resolve_base_models(ADAPTER_DIR)
 

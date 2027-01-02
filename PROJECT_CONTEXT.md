@@ -249,3 +249,16 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - Feed rows: question, then answer, then a small verdict label; gold and reference on expand.
   - Dark grey palette with one accent. Green, amber and red are used only for verdicts. No gradients or emoji.
 - Verified on the live run: the 1.7B numbers are identical before and after, nothing was re-judged, and there are no console errors.
+
+## Accuracy report V2→V6, final (2027-01-02)
+- `reports/ACCURACY_REPORT_V2_TO_V6.pdf` (11 pages, built by `scripts/build_accuracy_pdf.py` from the V6 events and verdicts, with headless Edge) is written for outside readers. It has:
+  - a title page and a one-page summary
+  - plain-word definitions
+  - the V2–V6 progress, the V6 results and the dev-80 stages
+  - the v3 breakdown, six real misses, limits and next steps
+  - a method appendix
+- Extra findings in the report:
+  - The 4B keyword score on the fixed grader fell from V5's 89.0% to 82.0%, while the judged score rose from 62.0% to 81.5%.
+  - On the 170 factual v3 questions, the 4B began "The premise is wrong" 13 times and the 1.7B 14 times. The false-premise training is a likely cause.
+  - The 1.7B's v3 score is 41.2% on factual questions and 16.7% on false-premise questions.
+- `app.py` now loads V6 merged model folders (`models/merged_qwen3-{4b,1.7b}_v6`, no `adapter_config.json`) in 4-bit NF4 and prefers the V6 4B.

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Build the SRI-LANKA-GPT V2 -> V6 accuracy report.
 
+V6 figures are counted from the training run's events.jsonl and verdicts.jsonl.
+
 Writes reports/accuracy_v2_v6.html and reports/ACCURACY_REPORT_V2_TO_V6.pdf.
-Scores are read from data/eval/reports/*.json where a JSON file holds them; the
-few figures that exist only in Markdown are typed in below and tagged with their
-source ([S..], listed in the report's appendix).
+V2-V5 scores are read from data/eval/reports/*.json. A few older figures are
+typed in below; the report's appendix lists the data sources.
 
 PDF engine: WeasyPrint if its native libraries (Pango/GObject) load, otherwise
 headless Microsoft Edge or Google Chrome.
@@ -14,11 +15,13 @@ headless Microsoft Edge or Google Chrome.
 from __future__ import annotations
 
 import base64
+import html
 import io
 import json
 import shutil
 import subprocess
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 import matplotlib
@@ -49,6 +52,62 @@ judged = {m: load(f"judged_qwen3-{m}_v5.json") for m in ("4b", "1.7b")}
 dc = json.loads(
     (ROOT / "dashboard/runs/datacheck_20270101_230004/summary.json").read_text(encoding="utf-8")
 )
+
+
+# ---------------------------------------------------------------- V6 run data
+RUN = ROOT / "dashboard/runs/v6_20270101_203602"
+
+
+def jsonl(path):
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+events = jsonl(RUN / "events.jsonl")
+items = [e for e in events if e["type"] == "eval_item"]
+verdicts = {  # lines without a model_key belong to the 1.7B
+    (v.get("model_key", "qwen3-1.7b"), v["stage"], v["set"], v["id"]): v["verdict"]
+    for v in jsonl(RUN / "verdicts.jsonl")
+}
+gold = {q["id"]: q for q in jsonl(ROOT / "data/eval/sri_lanka_eval_v3.jsonl")}
+MODELS = (("4B", "qwen3-4b"), ("1.7B", "qwen3-1.7b"))
+WIN = {
+    e["model_key"]: e["stage"]
+    for e in events
+    if e["type"] == "stage_result" and e.get("winner")
+}
+
+
+def verdict(e):
+    return verdicts[(e["model_key"], e["stage"], e["set"], e["id"])]
+
+
+def pick(model, stage=None, sets=None, **want):
+    """Eval items for one model; want filters on eval v3 category or pillar."""
+    stage = stage or WIN[model]
+    return [
+        e for e in items
+        if e["model_key"] == model and e["stage"] == stage and (sets is None or e["set"] in sets)
+        and all(gold[e["id"]][k] == v for k, v in want.items())
+    ]
+
+
+def tally(rows):
+    c = Counter(verdict(e) for e in rows)
+    n = len(rows)
+    return {
+        "n": n, "c": c["CORRECT"], "p": c["PARTIAL"], "w": c["WRONG"],
+        "kw": sum(e["keyword_pass"] for e in rows),
+        "pct": int(1000 * c["CORRECT"] / n + 0.5) / 10,  # halves round up
+        "kw_pct": round(100 * sum(e["keyword_pass"] for e in rows) / n, 1),
+    }
+
+
+def cf(t):
+    return f'{t["c"]}/{t["n"]} ({t["pct"]:.1f}%)'
+
+
+OLD = {m: tally(pick(m, sets=("v1", "v2"))) for _, m in MODELS}
+FRESH = {m: tally(pick(m, "final", ("v3",))) for _, m in MODELS}
 
 
 def comb(entry):
@@ -103,7 +162,7 @@ def value_axis(ax, label):
 
 def target_line(ax, x):
     ax.axhline(90, color=TARGET, lw=1.2, ls="--")
-    ax.text(ax.get_xlim()[0] + 0.05, 91.5, "90% target (V6 metric)", color=TARGET, fontsize=8, ha="left")
+    ax.text(ax.get_xlim()[0] + 0.05, 91.5, "90% target", color=TARGET, fontsize=8, ha="left")
 
 
 def label_bars(ax, bars, vals):
@@ -124,18 +183,36 @@ def chart_versions():
         ys = [v["strict_pass_pct"] for v in vals]
         b = ax.bar([i + off for i in (1, 2, 3)], ys, w, color=col, label=name)
         label_bars(ax, b, ys)
-    value_axis(ax, "Keyword strict pass (%)")
-    ax.set_xticks(range(4), ["V2", "V3", "V4", "V5"])
-    ax.set_xlabel("Model version (200 questions: eval v1 + v2, original keyword grader)")
+    for off, col, m in ((-w / 2, C17, "qwen3-1.7b"), (w / 2, C4B, "qwen3-4b")):
+        b = ax.bar([4 + off], [OLD[m]["kw_pct"]], w, color=col, hatch="///", edgecolor="white", linewidth=0)
+        label_bars(ax, b, [OLD[m]["kw_pct"]])
+    value_axis(ax, "Keyword score (%)")
+    ax.set_xticks(range(5), ["V2", "V3", "V4", "V5", "V6*"])
+    ax.set_xlabel("Model version (the original 200 questions). *V6 uses a corrected keyword grader")
     target_line(ax, -0.4)
     ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.13))
     return img(fig, "Keyword strict pass by version and model size")
 
 
+def chart_judged():
+    fig, ax = plt.subplots(figsize=(7.0, 2.45))
+    w = 0.36
+    for name, m, off, col in (("1.7B", "qwen3-1.7b", -w / 2, C17), ("4B", "qwen3-4b", w / 2, C4B)):
+        ys = [judged[name.lower()]["judged_pct"], OLD[m]["pct"], FRESH[m]["pct"]]
+        b = ax.bar([i + off for i in range(3)], ys, w, color=col, label=name)
+        label_bars(ax, b, ys)
+    value_axis(ax, "Fully correct, AI judged (%)")
+    ax.set_xticks(range(3), ["V5, original 200", "V6, original 200", "V6, fresh 200\n(the real test)"])
+    ax.set_xlabel("Version and question set")
+    target_line(ax, -0.4)
+    ax.legend(frameon=False, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.14))
+    return img(fig, "Fully correct: V5 and V6 on old questions, V6 on fresh questions")
+
+
 def chart_graders():
     fig, ax = plt.subplots(figsize=(7.0, 2.45))
     w = 0.36
-    names = ["Original keyword\ngrader", "V6-fixed keyword\ngrader (rescore)", "AI judge:\nfully correct"]
+    names = ["First keyword\ngrader", "Corrected keyword\ngrader", "AI judge:\nfully correct"]
     for m, off, col, s in (("1.7b", -w / 2, C17, s_v5_17), ("4b", w / 2, C4B, s_v5_4)):
         r = rescore[f"qwen3-{m}"]["eval_200"]
         ys = [
@@ -153,77 +230,25 @@ def chart_graders():
     return img(fig, "V5 score under three graders")
 
 
-PILLARS = [  # ACCURACY_REPORT_V5_JUDGED.md section 3 [S1]
-    ("UNESCO landmarks", 16, 19, 7, 12),
-    ("Cuisine and food", 15, 16, 5, 9),
-    ("Geography and climate", 14, 19, 5, 14),
-    ("People, languages, society", 14, 19, 3, 9),
-    ("Colonial and modern history", 13, 19, 5, 9),
-    ("Economy, governance, symbols", 13, 19, 4, 11),
-    ("Wildlife and biodiversity", 12, 17, 4, 10),
-    ("Culture, arts, festivals", 11, 19, 3, 9),
-    ("Religions and philosophy", 9, 16, 5, 13),
-    ("Ancient and medieval history", 7, 16, 5, 10),
-]
-
-
-def chart_pillars():
-    fig, ax = plt.subplots(figsize=(7.0, 4.0))
+def chart_topics(rows):
+    fig, ax = plt.subplots(figsize=(7.0, 4.6))
     h = 0.38
-    for idx, off, col, name in ((1, -h / 2, C4B, "V5 4B"), (3, h / 2, C17, "V5 1.7B")):
-        ys = [p[idx] * 5 for p in PILLARS]
-        ax.barh([i + off for i in range(len(PILLARS))], ys, h, color=col, label=name)
+    for idx, off, col, name in ((1, -h / 2, C4B, "4B"), (2, h / 2, C17, "1.7B")):
+        ys = [r[idx]["pct"] for r in rows]
+        ax.barh([i + off for i in range(len(rows))], ys, h, color=col, label=name)
         for i, v in enumerate(ys):
-            ax.text(v + 1, i + off, f"{v}", va="center", fontsize=7.5)
-    ax.set_yticks(range(len(PILLARS)), [p[0] for p in PILLARS])
+            ax.text(v + 1, i + off, f"{v:g}", va="center", fontsize=7.5)
+    ax.set_yticks(range(len(rows)), [r[0] for r in rows])
+    ax.set_ylabel("Topic")
     ax.invert_yaxis()
     ax.set_xlim(0, 104)
-    ax.set_xlabel("Fully correct, AI judged (%), 20 questions per pillar")
+    ax.set_xlabel("Fresh questions answered fully correctly (%)")
     ax.xaxis.grid(True, color=GRID, lw=0.7)
     ax.set_axisbelow(True)
     ax.axvline(90, color=TARGET, lw=1.2, ls="--")
     ax.text(89, 9.6, "90% target", color=TARGET, fontsize=8, ha="right")
     ax.legend(frameon=False, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.08))
-    return img(fig, "V5 fully correct by pillar")
-
-
-def chart_length():
-    fig, ax = plt.subplots(figsize=(7.0, 2.1))
-    w = 0.36
-    for off, col, name, ys in (
-        (-w / 2, C4B, "V5 4B", [68, 40]),
-        (w / 2, C17, "V5 1.7B", [26, 16]),
-    ):
-        b = ax.bar([i + off for i in range(2)], ys, w, color=col, label=name)
-        label_bars(ax, b, ys)
-    value_axis(ax, "Fully correct (%)")
-    ax.set_xticks(range(2), ["30 words or fewer", "More than 30 words"])
-    ax.set_xlabel("Answer length")
-    ax.legend(frameon=False, ncol=2, loc="upper right")
-    return img(fig, "V5 fully correct by answer length")
-
-
-def chart_datacheck():
-    kinds = {k["kind"]: k for k in dc["per_kind"]}
-    order = [
-        ("pairs", "Entity pairs", 89),
-        ("short_sft", "Short Q&A", 92),
-        ("false_premise", "False premise", 89),
-        ("rewrite", "Rewrites", 73),
-    ]
-    fig, ax = plt.subplots(figsize=(7.0, 2.4))
-    w = 0.36
-    teach = [t for _, _, t in order]
-    indep = [round(kinds[k]["pass_pct"]) for k, _, _ in order]
-    b = ax.bar([i - w / 2 for i in range(4)], teach, w, color=C15, label="Teacher's own check (all items)")
-    label_bars(ax, b, teach)
-    b = ax.bar([i + w / 2 for i in range(4)], indep, w, color=C4B, label="Gemini Helium (15 sampled per type)")
-    label_bars(ax, b, indep)
-    value_axis(ax, "Pass rate (%)")
-    ax.set_xticks(range(4), [n for _, n, _ in order])
-    ax.set_xlabel("Type of generated training data (first datagen run)")
-    ax.legend(frameon=False, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.16))
-    return img(fig, "Teacher self-check versus independent check")
+    return img(fig, "V6 fully correct by topic on the fresh questions")
 
 
 # ---------------------------------------------------------------- tables
@@ -243,270 +268,288 @@ def set_cell(summary, key):
     return f'{c["passed"]}/{c["total"]}'
 
 
-def score_row(label, summary_200, by_set, cats, concept):
-    return [
-        label,
-        f"<b>{frac(summary_200)}</b>",
-        set_cell(by_set, "eval_v1"),
-        set_cell(by_set, "eval_v2"),
-        f"{concept:.1f}%",
-        set_cell(cats, "false_premise"),
-        set_cell(cats, "robustness_retention"),
-    ]
-
-
-def row_from(label, entry):
-    e = entry["eval_200"]
-    c = comb(entry)
-    return score_row(label, c, e["by_eval_set"], e["by_category"], c["concept_hit_pct"])
-
-
-def row_three(label, key):
-    s = three[key]["summary"]
-    c = s["combined_200"]
-    return score_row(label, c, s["by_eval_set"], s["by_category"], c["concept_hit_pct"])
-
-
-SCORE_HEAD = ["Model", "Strict pass, 200", "v1 (50)", "v2 (150)", "Concept hit", "False premise (30)", "General knowledge (20)"]
-SCORE_W = [22, 20, 10, 10, 12, 13, 13]
-
-
 def build_html() -> str:
     r4 = rescore["qwen3-4b"]["eval_200"]
     r17 = rescore["qwen3-1.7b"]["eval_200"]
     j4, j17 = judged["4b"], judged["1.7b"]
+    f4, f17 = FRESH["qwen3-4b"], FRESH["qwen3-1.7b"]
+    o4, o17 = OLD["qwen3-4b"], OLD["qwen3-1.7b"]
 
     css = f"""
-@page {{ size: A4; margin: 15mm 15mm 16mm 15mm;
+@page {{ size: A4; margin: 16mm 16mm 17mm 16mm;
   @bottom-left {{ content: "SRI-LANKA-GPT accuracy report, V2 to V6"; font: 7.5pt 'Segoe UI', sans-serif; color: #6b7280; }}
-  @bottom-right {{ content: counter(page) " / " counter(pages); font: 7.5pt 'Segoe UI', sans-serif; color: #6b7280; }} }}
+  @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font: 7.5pt 'Segoe UI', sans-serif; color: #6b7280; }} }}
+@page :first {{ @bottom-left {{ content: ""; }} @bottom-right {{ content: ""; }} }}
 * {{ box-sizing: border-box; }}
-body {{ font: 9.4pt/1.42 'Segoe UI', 'DejaVu Sans', sans-serif; color: {INK}; margin: 0;
+body {{ font: 9.8pt/1.45 'Segoe UI', 'DejaVu Sans', sans-serif; color: {INK}; margin: 0;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-h1 {{ font-size: 18pt; margin: 0 0 1mm; }}
-h2 {{ font-size: 13pt; margin: 0 0 2.5mm; padding-bottom: 1mm; border-bottom: 1.5px solid {C4B}; break-after: avoid; }}
-h3 {{ font-size: 10.5pt; margin: 4mm 0 1.5mm; break-after: avoid; }}
-p {{ margin: 0 0 2mm; }} ul {{ margin: 0 0 2mm; padding-left: 5mm; }} li {{ margin-bottom: 0.8mm; }}
-.meta {{ color: #55606c; margin-bottom: 3mm; }}
+h1 {{ font-size: 27pt; line-height: 1.2; margin: 0 0 5mm; }}
+h2 {{ font-size: 14pt; margin: 0 0 3mm; padding-bottom: 1mm; border-bottom: 1.5px solid {C4B}; break-after: avoid; }}
+h3 {{ font-size: 10.8pt; margin: 4.5mm 0 1.5mm; break-after: avoid; }}
+p {{ margin: 0 0 2.2mm; }} ul {{ margin: 0 0 2mm; padding-left: 5mm; }} li {{ margin-bottom: 1mm; }}
+.title {{ padding-top: 70mm; }} .title .sub {{ font-size: 13pt; color: #55606c; margin-bottom: 14mm; }}
+.title .by {{ font-size: 12pt; border-top: 3px solid {C4B}; padding-top: 4mm; width: 70mm; }}
 .page {{ break-before: page; }}
 .chart {{ display: block; width: 100%; margin: 1mm 0 2mm; break-inside: avoid; }}
-table {{ width: 100%; border-collapse: collapse; font-size: 8.3pt; margin: 1.5mm 0 2.5mm; table-layout: fixed; }}
-th, td {{ border-bottom: 1px solid #d8dbe0; padding: 1.2mm 1.4mm; text-align: left; vertical-align: top; overflow-wrap: break-word; }}
+table {{ width: 100%; border-collapse: collapse; font-size: 8.6pt; margin: 1.5mm 0 3mm; table-layout: fixed; }}
+th, td {{ border-bottom: 1px solid #d8dbe0; padding: 1.3mm 1.5mm; text-align: left; vertical-align: top; overflow-wrap: break-word; }}
 th {{ background: #eef1f4; font-weight: 600; }}
 tr {{ break-inside: avoid; }}
-.note {{ background: #f4f6f8; border-left: 3px solid {C4B}; padding: 2mm 3mm; margin: 2mm 0; break-inside: avoid; }}
+.note {{ background: #f4f6f8; border-left: 3px solid {C4B}; padding: 2.5mm 3.5mm; margin: 2mm 0 3mm; break-inside: avoid; }}
 .warn {{ border-left-color: {TARGET}; background: #fbf1f0; }}
-.src {{ font-size: 7.4pt; color: #6b7280; }}
-.fill td {{ height: 6.5mm; }}
-.tight h3 {{ margin-top: 2.5mm; }} .tight table {{ margin: 1mm 0 1.5mm; }} .tight td, .tight th {{ padding: 0.75mm 1.4mm; }}
-.ph {{ border: 1.5px dashed {TARGET}; padding: 2mm 3mm; break-inside: avoid; }}
+.src {{ font-size: 7.8pt; color: #6b7280; }}
 """
 
-    # ---------- page 1
-    p1 = f"""
-<h1>SRI-LANKA-GPT: accuracy report, V2 to V6</h1>
-<div class="meta">Creator: <b>Shimrith Raj</b> &nbsp;|&nbsp; 1 January 2027 &nbsp;|&nbsp; Closed book: weights only, no retrieval or tools</div>
-<div class="note"><b>In plain words.</b> By the old keyword test, the larger (4B) model climbed from {comb(s_v3_4)["strict_pass_pct"]:g}% (V3)
-to {comb(s_v5_4)["strict_pass_pct"]:g}% (V5). That test is generous and partly contaminated. When an AI judge asked whether each V5 answer
-was <i>fully correct</i>, the scores were <b>{j4["judged_pct"]:g}% (4B)</b> and <b>{j17["judged_pct"]:g}% (1.7B)</b>.
-The target is 90% fully correct, so V5 does not meet it. V6 has not been trained yet.</div>
-<h3>Keyword score by version and model size <span class="src">[S2][S3][S4][S5]</span></h3>
-{chart_versions()}
-<h3>The same V5 answers, graded three ways <span class="src">[S1][S5][S6][S7]</span></h3>
-{chart_graders()}
-<p class="src">Only the third pair of bars is the metric the 90% target is defined on. Keyword bars must not be compared with it.</p>
-"""
-
-    # ---------- comparability + per version
-    overview = table(
-        ["Version", "Base model(s)", "Training recipe (one line)", "Eval set", "Grader", "Headline score"],
-        [
-            ["V2", "Qwen2.5-1.5B-Instruct", "Text pretraining with 10% chat replay, question-answer tuning (SFT), preference tuning (DPO); LoRA r=64 [S8]",
-             "v1 (50) + v2 (150)", "Keyword", f'{frac(s_v2["combined_200"])} [S2]'],
-            ["V3", "Qwen3-1.7B; Qwen3-4B", "Rewritten-fact pretraining, SFT with embedding noise, preference tuning on the model's own mistakes; 4-bit, r=64 [S9]",
-             "v1 + v2", "Keyword", f"1.7B {comb(s_v3_17)['strict_pass_pct']:.1f}%<br>4B {comb(s_v3_4)['strict_pass_pct']:.1f}% [S3]"],
-            ["V4", "Qwen3-1.7B; Qwen3-4B-Instruct-2507", "16-bit; pretraining, SFT with checkpoint averaging, gentle preference tuning (RPO); r=128 / 96 [S4][S10]",
-             "v1 + v2", "Keyword", f"1.7B {comb(s_v4_17)['strict_pass_pct']:.1f}%<br>4B {comb(s_v4_4)['strict_pass_pct']:.1f}% [S4]"],
-            ["V5", "Same as V4", "Fixed LoRA scaling (r=64 / 96), isolated documents, SFT, RPO, reward tuning (GRPO); stage picked on a separate 80-question dev set [S5][S11]",
-             "v1 + v2", "Keyword <b>and</b> AI judge", f"Keyword: 1.7B {comb(s_v5_17)['strict_pass_pct']:.1f}%, 4B {comb(s_v5_4)['strict_pass_pct']:.1f}% [S5]<br><b>Fully correct: 1.7B {j17['judged_pct']:.1f}%, 4B {j4['judged_pct']:.1f}%</b> [S7]"],
-            ["V6", "Same as V4/V5 bases", "Full fine-tuning pretraining, short-answer SFT, RPO with extra negatives, optional GRPO [S12]",
-             "v1 + v2 and fresh v3 (200)", "AI judge", "<b>Not trained. No score.</b> [S12]"],
-        ],
-        widths=[9, 15, 30, 11, 11, 24],
-    )
-    p2 = f"""
-<div class="page"></div>
-<h2>Versions at a glance</h2>
-{overview}
-<h3>Read this before comparing versions</h3>
-<ul>
-<li><b>Base models changed.</b> V2 used Qwen2.5-1.5B-Instruct. V3 moved to Qwen3-1.7B and Qwen3-4B. V4 swapped the 4B base to Qwen3-4B-Instruct-2507. Gains across those steps mix a better base with better training. <span class="src">[S2][S3][S4]</span></li>
-<li><b>Metric names.</b> "Strict pass" means the keyword grader found every required term. "Concept hit" is the share of required terms found. "Fully correct" is an AI judge's CORRECT verdict: gold fact stated and no other wrong claim that matters. Only V5 has judged scores. <span class="src">[S1]</span></li>
-<li><b>Graders changed.</b> The V5 report describes the old score as the V5 grader plus hand overrides. V6 removed per-item overrides for 6 IDs, added 5 aliases, fixed 5 rubrics and added normalisation. Only V5 was rescored with it; V2 to V4 were not. Each Colab trainer carries its own copy of the keyword grader, and this report did not re-check that the copies behave identically. <span class="src">[S1][S6][S12]</span></li>
-<li><b>Eval sets.</b> V2 to V5 use the same 200 questions (v1: 50, v2: 150), but the rubrics were edited at V6. The fresh eval v3 (200 questions) has never been scored by any version. <span class="src">[S1][S12]</span></li>
-<li><b>Contamination.</b> V5 training data was written after studying V4's failed eval questions, so the 200-question score overstates V5. On the 80-question dev set (never trained on) the V5 winners scored 53/80 (66%, 4B) and 35/80 (44%, 1.7B). That set was used to pick the winning stage, so it is not fully untouched either. <span class="src">[S5][S13]</span></li>
-<li><b>Leaks.</b> V6 removed 23 training rows that near-duplicated eval or dev questions. V5 was trained before that cleanup, although earlier reports stated zero leakage. <span class="src">[S1][S11][S18]</span></li>
-<li><b>Selection on the test set.</b> V4 kept whichever of SFT or RPO scored higher on the 200 eval questions themselves, which flatters V4 slightly. <span class="src">[S10]</span></li>
-<li><b>Two V2 runs exist.</b> The Colab run scored v1 {colab_v2["eval_v1"]["passed"]}/50 and v2 {colab_v2["eval_v2"]["passed"]}/150 (together {colab_v2["eval_v1"]["passed"] + colab_v2["eval_v2"]["passed"]}/200, 48.0%). The later local 4-bit run scored 99/200. This report charts the local run, because the base and V1 baselines come from the same run. <span class="src">[S2][S14]</span></li>
-<li><b>Sampling error.</b> On 200 questions the 95% margin is about ±7 points at 62% and ±6 points at 23%. Differences of a few points are noise. <span class="src">[S1]</span></li>
-</ul>
-"""
-
-    # ---------- per version detail
-    p3 = f"""
-<div class="page tight">
-<h2>Per-version results (keyword grader, original rubrics)</h2>
-<h3>V2 and baselines: Qwen2.5-1.5B <span class="src">[S2]</span></h3>
-<p>Evaluated locally on an RTX 3050 with greedy decoding. V1 and the untrained base are shown for reference only.</p>
-{table(SCORE_HEAD, [row_three("Base (untrained)", "qwen_base"), row_three("V1", "v1_round4"), row_three("<b>V2</b>", "v2_instruct_r64_dpo")], widths=SCORE_W)}
-<p class="src">Colab run of V2 [S14]: v1 66.0% strict, v2 42.0% strict (63.3% concept hit). The V2 folder's own README describes 4,862 pretraining passages, 1,788 SFT rows and 579 preference pairs [S8].</p>
-<h3>V3: move to Qwen3 <span class="src">[S3]</span></h3>
-{table(SCORE_HEAD, [row_from("V3 1.7B", s_v3_17), row_from("V3 4B", s_v3_4)], widths=SCORE_W)}
-<p>The 4B gained on V2 mainly on the v2 set and on false premises (15/30). The 1.7B did not beat V2 overall. A pre-training research note had projected 74 to 84% on v2 for the 4B; the measured strict score was 56.0%. <span class="src">[S3][S9]</span></p>
-<h3>V4: 16-bit training, new 4B base <span class="src">[S4]</span></h3>
-{table(SCORE_HEAD, [row_from("V4 1.7B", s_v4_17), row_from("V4 4B-2507", s_v4_4)], widths=SCORE_W)}
-<p>Preference tuning moved the 4B from 125 to 127 and the 1.7B from 102 to 109. The 1.7B lost general knowledge (17/20 in V3 to 14/20). A later diagnosis found that training effectively stopped at step 100 because of a LoRA scaling error. <span class="src">[S4][S11]</span></p>
-<h3>V5: fixed scaling, dev-set selection <span class="src">[S5]</span></h3>
-{table(SCORE_HEAD, [row_from("V5 1.7B (GRPO)", s_v5_17), row_from("V5 4B (RPO)", s_v5_4)], widths=SCORE_W)}
-{table(["Score after each stage", "SFT", "RPO", "GRPO"],
-       [["4B, 200 eval / 80 dev", "162 / 50", "<b>164 / 53</b> (chosen)", "166 / 54 (rejected: Chinese-character answer on dev)"],
-        ["1.7B, 200 eval / 80 dev", "112 / 34", "108 / 35", "<b>112 / 35</b> (chosen)"]], widths=[28, 14, 22, 36])}
-<p class="src">Stage counts [S5]; reason for the rejection [S13]. A "calibrated" overlay that drops some unasked bonus keywords gave 83.5% (4B) and 56.5% (1.7B); it is not used elsewhere in this report [S5][S13].</p>
-<h3>V5 with the V6-fixed keyword grader <span class="src">[S6]</span></h3>
-{table(["Model", "Original", "Rescored", "Core factual (100)", "False premise (30)", "General knowledge (20)", "v1 (50)"],
-       [[f"V5 {n}", f'{r["old_passed"]}/200', f'<b>{r["new_passed"]}/200 ({pct(r["new_passed"], 200):.1f}%)</b>']
-        + [f'{r["by_category"][k]["old"]} to {r["by_category"][k]["new"]}' for k in ("core_factual", "false_premise", "robustness_retention", "v1_core")]
-        for n, r in (("4B", r4), ("1.7B", r17))], widths=[12, 13, 19, 15, 14, 15, 12])}
-<p class="src">The rescore still credits answers that contain false extra claims [S1].</p>
+    title = """
+<div class="title">
+<h1>SRI-LANKA-GPT<br>Accuracy report, V2 to V6</h1>
+<div class="sub">How well small language models answer questions about Sri Lankan history and culture from memory</div>
+<div class="by"><b>Shimrith Raj</b><br>2 January 2027</div>
 </div>
 """
 
-    # ---------- V5 deep dive
-    p5 = f"""
+    def two(a, b):
+        return f"{a:.1f}% / {b:.1f}%"
+
+    headline = table(
+        ["Version (model sizes)", "Keyword score, original 200<br>(1.7B / 4B)", "Fully correct, original 200<br>(1.7B / 4B)", "Fully correct, fresh 200<br>(1.7B / 4B)"],
+        [["V2 (1.5B only)", f'{s_v2["combined_200"]["strict_pass_pct"]:.1f}%', "not measured", "not measured"],
+         ["V3", two(comb(s_v3_17)["strict_pass_pct"], comb(s_v3_4)["strict_pass_pct"]), "not measured", "not measured"],
+         ["V4", two(comb(s_v4_17)["strict_pass_pct"], comb(s_v4_4)["strict_pass_pct"]), "not measured", "not measured"],
+         ["V5", two(comb(s_v5_17)["strict_pass_pct"], comb(s_v5_4)["strict_pass_pct"]), two(j17["judged_pct"], j4["judged_pct"]), "not measured"],
+         ["<b>V6</b> (newer keyword grader)", two(o17["kw_pct"], o4["kw_pct"]), f'<b>{two(o17["pct"], o4["pct"])}</b>', f'<b>{two(f17["pct"], f4["pct"])}</b>']],
+        widths=[25, 27, 25, 23])
+
+    summary = f"""
 <div class="page"></div>
-<h2>V5 deep dive: AI-judged results</h2>
-<p>A Claude Sonnet judge graded all 200 answers of each model. Claude Opus hand-checked 29 verdicts and agreed 29/29 on pass versus fail. <span class="src">[S1][S15]</span></p>
-{table(["Model", "Fully correct (CORRECT)", "Core fact right (CORRECT or PARTIAL)", "Wrong", "Questions short of 90%"],
-       [["V5 4B", f'<b>{j4["judged_passed"]}/200 ({j4["judged_pct"]:.1f}%)</b>', f'179/200 ({j4["lenient_pct"]:.1f}%)', "21", "56"],
-        ["V5 1.7B", f'<b>{j17["judged_passed"]}/200 ({j17["judged_pct"]:.1f}%)</b>', f'106/200 ({j17["lenient_pct"]:.1f}%)', "94", "134"]],
-       widths=[14, 24, 30, 12, 20])}
-<h3>By test set and category <span class="src">[S1][S7]</span></h3>
-{table(["Slice", "4B fully correct", "4B core fact", "1.7B fully correct", "1.7B core fact"],
-       [["Eval v1 (50)", "41/50 (82.0%)", "48 (96.0%)", "11/50 (22.0%)", "31 (62.0%)"],
-        ["Eval v2 (150)", "83/150 (55.3%)", "131 (87.3%)", "35/150 (23.3%)", "75 (50.0%)"],
-        ["v2 core factual (100)", "52/100 (52.0%)", "87 (87.0%)", "19/100 (19.0%)", "46 (46.0%)"],
-        ["v2 false premise (30)", "16/30 (53.3%)", "25 (83.3%)", "5/30 (16.7%)", "12 (40.0%)"],
-        ["v2 general knowledge (20)", "15/20 (75.0%)", "19 (95.0%)", "11/20 (55.0%)", "17 (85.0%)"]],
-       widths=[28, 19, 17, 19, 17])}
-<h3>By answer length <span class="src">[S1]</span></h3>
-{chart_length()}
-<p>4B: 107/158 short answers fully correct against 17/42 long ones. 1.7B: 36/136 against 10/64. The median CORRECT 4B answer is 23 words, the median PARTIAL one 29. <span class="src">[S1]</span></p>
-<h3>By topic pillar <span class="src">[S1]</span></h3>
-{chart_pillars()}
-{table(["Pillar (of 20)", "4B fully", "4B core fact", "1.7B fully", "1.7B core fact"],
-       [[p[0], p[1], p[2], p[3], p[4]] for p in PILLARS], widths=[40, 15, 15, 15, 15])}
-<h3>Why answers fail <span class="src">[S1]</span></h3>
+<h2>Executive summary</h2>
+<p><b>The project.</b> SRI-LANKA-GPT is a set of small open language models (Qwen3, in two sizes: 1.7 billion and 4 billion parameters,
+written 1.7B and 4B) that were further trained, or "fine-tuned", to answer questions on Sri Lankan history and culture <b>from memory</b>.
+The models get no internet search, documents or other tools while answering. The first version in this report, V2, used an older 1.5B model.</p>
+<p><b>The goal.</b> At least 90% of answers <i>fully correct</i>, meaning the right fact with no wrong claim that matters, as judged by an AI grader.</p>
+<div class="note warn"><b>The bottom line.</b> The goal has not been met. On 200 fresh questions that were never used to improve the models,
+the latest version (V6) is fully correct on <b>{f4["pct"]:.1f}% (4B)</b> and <b>{f17["pct"]:.1f}% (1.7B)</b>.
+On the original 200 questions it scores {o4["pct"]:.1f}% and {o17["pct"]:.1f}%, but those questions were studied over many versions, so they overstate what the models know.</div>
+<h3>Results by version</h3>
+{headline}
+<p class="src">Keyword score (an automatic check for required words) is more generous than "fully correct" and the two must not be compared. Each figure comes from one training run and 200 questions. With the same newer keyword grader, V5 scores {pct(r17["new_passed"], 200):.1f}% / {pct(r4["new_passed"], 200):.1f}%.</p>
+<h3>What the results show</h3>
 <ul>
-<li><b>4B: knows the answer but pads it.</b> The core fact is right in 179 answers, yet 55 of those add an unasked false detail (wrong reign year, invented battle, wrong Act number). Only 21 are wrong at the core, including look-alike swaps (Nallur for Kataragama) and 5 accepted false premises.</li>
-<li><b>1.7B: weak recall and padding.</b> 94 answers are wrong at the core and 60 more are padded with false details. A spot check found the needed fact in the training data for 20/20 failures. It accepts 18 of 30 false premises.</li>
-<li><b>Limits.</b> The 200 questions have been tuned against over many versions, so treat the results as optimistic. V5 has not been scored on eval v3, and its dev-80 answers were not saved.</li>
+<li>On the original questions, the share of fully correct answers rose from V5 to V6: {j4["judged_pct"]:.1f}% to {o4["pct"]:.1f}% (4B) and {j17["judged_pct"]:.1f}% to {o17["pct"]:.1f}% (1.7B).</li>
+<li>V5 was never tested on the fresh questions, so how much V6 improved on <i>new</i> questions is unknown.</li>
+<li>The typical error is a confident swap: a similar but wrong name, place, date or law.</li>
+<li>The proposed next step is to let the model look up relevant facts before it answers.</li>
 </ul>
+"""
+
+    terms = f"""
+<div class="page"></div>
+<h2>How to read this report</h2>
+<h3>How an answer is graded</h3>
+{table(["Term", "Meaning"], [
+    ["AI judge", "Another AI model (Claude Sonnet) that reads each answer next to the reference answer and the facts it must contain, then gives one of the three verdicts below."],
+    ["Fully correct", "States the right fact and adds no wrong claim that matters to the question. Only these count towards the 90% goal."],
+    ["Partial", "The main fact is right, but the answer is incomplete, hedged or also contains a clear error. It counts as a miss."],
+    ["Wrong", "The main fact is wrong or missing, or a false assumption in the question is accepted."],
+    ["Keyword score", "An automatic check that the answer contains certain required words. It is cheap and repeatable, but can pass an answer that also says false things."],
+    ["False-premise question", "A question with a wrong assumption built in, for example asking why a building stands in a city where it does not. A good answer corrects the assumption."]], widths=[23, 77])}
+<h3>The question sets</h3>
+{table(["Set", "Questions", "Used for"], [
+    ["Original 200", "200 (a first set of 50 and a second set of 150)", "Testing every version. Failures were studied and training changed in response, so later scores run high."],
+    ["Development set", "80", "Choosing which training stage to keep. Not used as training data, but not a clean test either."],
+    ["Fresh set", "200 (170 factual, 30 false-premise)", "The real test. Written from facts the models were taught, across 10 topics, and never used to change them. Scored only for V6."]], widths=[19, 27, 54])}
+<h3>The training stages</h3>
+{table(["Name", "In one line"], [
+    ["Pretraining (CPT)", "The model reads many short passages stating the facts, to store them."],
+    ["Question-and-answer tuning (SFT)", "The model practises answering questions in the wanted style."],
+    ["Preference tuning (RPO)", "The model is shown a better and a worse answer and learns to prefer the better one."],
+    ["Reward tuning (GRPO)", "The model writes answers, and those that follow set rules are rewarded."]], widths=[32, 68])}
+<h3>How precise are the numbers?</h3>
+<p>With 200 questions, chance alone moves a score by roughly ±5 to ±7 percentage points. With 80 it is about ±11, and with 20 about ±20.
+Small differences should be read as ties. Each version was trained once, and one AI judge graded it, so another run or judge could give somewhat different figures.</p>
+"""
+
+    versions = table(["Version", "Models", "What changed"], [
+        ["V2", "Qwen2.5, 1.5B", "First version measured here: pretraining, question-and-answer tuning and preference tuning."],
+        ["V3", "Qwen3, 1.7B and 4B", "Moved to a newer model family; preference tuning on the model's own mistakes."],
+        ["V4", "Qwen3; newer 4B base", "Higher-precision training."],
+        ["V5", "Same as V4", "Fixed a training-strength bug; added reward tuning; stage chosen on the development set."],
+        ["V6", "Same as V4", "The whole model pretrained on a new, larger set of facts; short answers; harder wrong examples in preference tuning."]], widths=[10, 22, 68])
+
+    progress = f"""
+<div class="page"></div>
+<h2>Progress from V2 to V6</h2>
+{versions}
+<h3>Keyword score on the original 200 questions</h3>
+{chart_versions()}
+<p class="src">V6 (hatched) uses a corrected keyword grader. With that same grader V5 scores {pct(r17["new_passed"], 200):.1f}% (1.7B) and {pct(r4["new_passed"], 200):.1f}% (4B), which is the fairer comparison. On it the 4B scores lower in V6 than in V5, although the AI judge rates its answers much higher; the keyword score does not notice false extra claims. The 90% line is the goal for fully correct answers, not for this score.</p>
+<h3>Fully correct answers, the measure the goal uses</h3>
+{chart_judged()}
+<p class="src">Changes of base model (V2 to V3, and the 4B in V4) mean that not all of the gain comes from better training.</p>
 """
 
     # ---------- V6
-    k = {x["kind"]: x for x in dc["per_kind"]}
+    results = []
+    for n, m in MODELS:
+        for label, t in (("original 200", OLD[m]), ("<b>fresh 200</b>", FRESH[m])):
+            results.append([f"{n}, {label}", f"<b>{cf(t)}</b>", t["p"], t["w"], f'{t["kw"]}/{t["n"]} ({t["kw_pct"]:.1f}%)'])
 
-    def passed(name):
-        return f'{k[name]["pass"]}/{k[name]["judged"]}'
+    slices = []
+    for lab, st, v54, v517 in (("First set (50)", ("v1",), "41/50 (82.0%)", "11/50 (22.0%)"),
+                               ("Second set (150)", ("v2",), "83/150 (55.3%)", "35/150 (23.3%)"),
+                               ("All 200", ("v1", "v2"), "124/200 (62.0%)", "46/200 (23.0%)")):
+        slices.append([lab, v54, cf(tally(pick("qwen3-4b", sets=st))), v517, cf(tally(pick("qwen3-1.7b", sets=st)))])
 
-    blank = ["", "", "", "", ""]
-    p_v6 = f"""
+    p_results = f"""
 <div class="page"></div>
-<h2>V6 status</h2>
-<div class="note warn"><b>V6 has NOT been trained. No V6 accuracy exists.</b> Nothing on this page or the next is a model score.
-The trainer has not yet run on a GPU. <span class="src">[S12]</span></div>
-<h3>Done so far <span class="src">[S12]</span></h3>
-<ul>
-<li>Fair measurement: shared keyword grader, AI judge, leak cleanup and an honest V5 baseline.</li>
-<li>Fact bank: <b>1,960 facts</b>.</li>
-<li>Eval v3: <b>200 fresh questions</b> (17 core plus 3 false-premise per pillar), never to be trained on and scored once per version.</li>
-<li>First data-generation run (teacher: Qwen3-30B; about 39 minutes on an A100): 19,890 pretraining rows, 3,511 short-answer rows and 378 false-premise rows, covering 1,933 of the 1,960 facts.</li>
-<li>Training code, live dashboard and judged benchmark script built.</li>
-</ul>
-<h3>Independent check of the generated data <span class="src">[S12][S16]</span></h3>
-<p>Gemini Helium checked a sample of 60 items: {dc["pass"]}/{dc["judged"]} passed ({dc["pass_pct"]:g}%, 95% interval {dc["lo_pct"]:g} to {dc["hi_pct"]:g}%).
-Entity pairs <b>{passed("pairs")}</b>, short Q&amp;A <b>{passed("short_sft")}</b>, false premise <b>{passed("false_premise")}</b>, rewrites <b>{passed("rewrite")}</b>.
-The teacher had passed 15 of the items Helium failed.</p>
-{chart_datacheck()}
-<p>Two failure patterns:</p>
-<ul>
-<li><b>Filler padding.</b> Rewrites padded thin facts with plausible text that was not in the facts. This is the same extra-claims habit that cost V5 the most.</li>
-<li><b>True questions called false premises.</b> Some questions were true, but the answer said the premise was wrong (for example, on the 20th Amendment).</li>
-</ul>
-<h3>V6.1 data fix</h3>
-<p>Rewrite length now scales with the number of facts, filler phrases are banned, temperature is 0.5, false-premise questions must contain the wrong name, and verification goes sentence by sentence <span class="src">[S12]</span>.
-As of 1 January 2027 the fix is running on Colab <span class="src">[S17]</span>. Its results are not in the repository yet.</p>
-
-<div class="page"></div>
-<h2>V6 plan, target and placeholder</h2>
-<h3>Planned trainer <span class="src">[S12]</span></h3>
-{table(["Stage", "What it does"],
-       [["1. Pretraining (CPT)", "Full fine-tuning on the rewritten facts, 2 epochs"],
-        ["2. Question-answer (SFT)", "Short answers (40 words or fewer in the new data) plus false-premise corrections; checkpoint picked on dev-80"],
-        ["3. Preference (RPO)", "The model's own mistakes, plus 300 confuser-swap and 300 padding negatives"],
-        ["4. Reward (GRPO, optional)", "Penalises answers over 40 words"]], widths=[28, 72])}
-<h3>Target and realistic expectation</h3>
-<p><b>Target:</b> 90% fully correct for both models, on the old 200 questions and on eval v3. <span class="src">[S12]</span></p>
-<p><b>Expectation from the research (a forecast, not a measurement):</b> the 4B can reach 90% from memory. The 1.7B is likely to reach 70 to 80% without lookup. <span class="src">[S17]</span>
-A retrieval backup for the 1.7B is planned only if it falls short <span class="src">[S12]</span>. Earlier forecasts in this project overshot (see V3), so only the benchmark should settle it.</p>
-<div class="ph">
-<h3 style="margin-top:0">V6 results: to be filled by scripts/benchmark_v6.py</h3>
-<p><b>PLACEHOLDER. Empty because V6 is not trained.</b></p>
-{table(["Model", "Old score", "New keyword grader", "Fully correct (judged)", "Main fact right (judged)", "Wrong"],
-       [["V6 4B, old 200"] + blank, ["V6 4B, eval v3"] + blank, ["V6 1.7B, old 200"] + blank, ["V6 1.7B, eval v3"] + blank],
-       "fill", [22, 12, 17, 18, 19, 12])}
-{table(["Slice", "4B fully correct", "4B main fact right", "1.7B fully correct", "1.7B main fact right"],
-       [[s, "", "", "", ""] for s in ("Eval v1 (50)", "Eval v2 (150)", "v2 core factual (100)", "v2 false premise (30)", "v2 general knowledge (20)", "Eval v3 (200)")],
-       "fill", [28, 18, 18, 18, 18])}
-<p class="src">Columns match the V5 judged report [S1]. V6 has no hand overrides, so "Old score" stays n/a unless the benchmark reports one.</p>
-</div>
+<h2>V6 results</h2>
+{table(["Model and questions", "Fully correct (answers)", "Partial (answers)", "Wrong (answers)", "Keyword score (answers)"], results, widths=[24, 24, 13, 13, 26])}
+<h3>Why the two sets of questions give different scores</h3>
+<p>The original 200 questions were looked at after every version, and training was changed to fix what went wrong on them.
+A model can then do well on them without knowing the subject as well as the score suggests. The fresh 200 were never used in this way.
+Their lower scores, {f4["pct"]:.1f}% and {f17["pct"]:.1f}%, are the better guide to how the models will do on a new question.
+The two sets also differ in content and difficulty, so not all of the gap can be put down to tuning.</p>
+<h3>Original questions, V5 compared with V6 (fully correct)</h3>
+{table(["Questions", "4B, V5", "4B, V6", "1.7B, V5", "1.7B, V6"], slices, widths=[24, 19, 19, 19, 19])}
+<p>Both models improved clearly over V5 on these questions. Some of the gain is likely to be real, from better data and training, and some may be
+familiarity with the questions. This run cannot separate the two.</p>
 """
 
-    # ---------- sources
-    e = "data/eval/reports/"
-    sources = [
-        ("S1", "ACCURACY_REPORT_V5_JUDGED.md", "Judged V5 tables (set, category, pillar, length), failure analysis, grader changes, margins"),
-        ("S2", e + "eval_3way_200_qwen_v1_v2.json", "Base, V1 and V2 scores (local run)"),
-        ("S3", e + "eval_summary_v3_both.json", "V3 scores"),
-        ("S4", e + "eval_summary_v4_both.json", "V4 scores, stage scores, LoRA settings"),
-        ("S5", e + "eval_summary_v5_both.json", "V5 scores, stage scores on eval and dev, calibrated overlay, LoRA settings"),
-        ("S6", e + "rescore_v5_grading_v6.json", "V5 rescored with the V6-fixed keyword grader"),
-        ("S7", e + "judged_qwen3-4b_v5.json, judged_qwen3-1.7b_v5.json", "Judged totals and category verdicts"),
-        ("S8", "README.md; models/lora_qwen2.5-1.5b/adapter_config.json", "V2 recipe, data sizes, base model"),
-        ("S9", "scripts/train_colab_v3.py (header); V3_ACCURACY_RESEARCH.md", "V3 recipe and projections"),
-        ("S10", "scripts/train_colab_v4.py (header); models/lora_qwen3-*/adapter_config.json", "V4 recipe, base models, selection rule"),
-        ("S11", "V5_ACCURACY_RESEARCH.md", "V5 recipe, V4 step-100 diagnosis, leakage statement"),
-        ("S12", "PROJECT_CONTEXT.md (V6 sections)", "V6 goal, fact bank, eval v3, datagen run, check, fix, trainer, status"),
-        ("S13", "ACCURACY_REPORT.md", "V5 contamination note, dev-probe percentages, GRPO rejection, calibrated score"),
-        ("S14", e + "colab_eval_summary_v2.json", "V2 Colab run"),
-        ("S15", "data/eval/judge/CALIBRATION.md", "Judge hand-check"),
-        ("S16", "dashboard/runs/datacheck_20270101_230004/summary.json", "Gemini Helium sample counts and interval"),
-        ("S17", "Project owner's brief for this report, 1 January 2027 (not recorded in a repository file)", "V6.1 running on Colab; 4B / 1.7B accuracy expectation"),
-        ("S18", "ACCURACY_REPORT_V4.md", "V4 write-up, including its zero-leakage statement"),
-    ]
-    p_src = f"""
+    k = {x["kind"]: x for x in dc["per_kind"]}
+    dev_rows = []
+    for stage, lab in (("sft_epoch1", "Question-and-answer, pass 1"), ("sft_epoch2", "Question-and-answer, pass 2"),
+                       ("sft_soup", "Average of the two passes"), ("sft", "Question-and-answer, final"),
+                       ("rpo", "Preference tuning"), ("grpo", "Reward tuning")):
+        row = [lab]
+        for _, m in MODELS:
+            t = tally(pick(m, stage, ("dev80",)))
+            won = WIN[m] == stage
+            row += [f"<b>{cf(t)}, kept</b>" if won else cf(t), f'{t["kw_pct"]:.1f}%']
+        dev_rows.append(row)
+
+    p_train = f"""
 <div class="page"></div>
-<h2>Sources</h2>
-<p class="src">Paths are relative to the project folder. Percentages are computed from the counts in these files.
-The eval_*_local_verify_*.json files are 5 to 10 question smoke checks per set, too small to report as accuracy, so no number here uses them.</p>
-{table(["Ref", "File", "Used for"], [list(s) for s in sources], widths=[7, 48, 45])}
+<h2>How V6 was trained</h2>
+<p>Each model went through the four stages in order: pretraining, question-and-answer tuning, preference tuning and reward tuning.
+The stage with the best keyword score on the 80 development questions was kept, and only that one was tested on the fresh questions.</p>
+<ul>
+<li><b>Facts:</b> a list of 1,960 facts, turned into 23,400 training passages and 3,513 short question-and-answer pairs (covering 1,935 facts), plus 253 checked false-premise examples.</li>
+<li><b>Data quality:</b> the training text was written by an AI model. A second AI model checked a sample of 60 items from the first attempt and passed only {dc["pass"]}.
+Common faults were made-up filler and true questions labelled as false. After corrections, a new sample passed 83.3%, with false-premise examples still the weakest.</li>
+<li><b>Computing:</b> one NVIDIA A100 graphics processor (40 GB) rented through Google Colab. Training took 78.8 minutes for the 1.7B and 143.5 minutes for the 4B, about 36.6 Colab compute units in total.</li>
+</ul>
+<h3>Development set (80 questions) after each stage</h3>
+{table(["Training stage", "4B fully correct", "4B keyword", "1.7B fully correct", "1.7B keyword"], dev_rows, widths=[28, 22, 13, 24, 13])}
+<p>For the 4B, the later stages did not improve on question-and-answer tuning. For the 1.7B, preference tuning was kept; it tied with reward tuning
+on fully correct answers and was ahead on keywords. Differences of a few questions out of 80 are within chance.</p>
+"""
+
+    cats = [(lab, tally(pick("qwen3-4b", "final", category=key)), tally(pick("qwen3-1.7b", "final", category=key)))
+            for lab, key in (("Factual", "core_factual"), ("False premise", "false_premise"))]
+    cat_rows = [[f'{lab} ({a["n"]} questions)', cf(a), a["p"], a["w"], cf(b), b["p"], b["w"]] for lab, a, b in cats]
+    pillar_keys = [
+        ("World Heritage sites and landmarks", "unesco_landmarks"), ("Cuisine and food", "cuisine_food"),
+        ("Geography and climate", "geography_climate"), ("People, languages, society", "people_languages_society"),
+        ("Colonial and modern history", "colonial_modern_history"), ("Economy, government, symbols", "economy_governance_symbols"),
+        ("Wildlife and biodiversity", "wildlife_biodiversity"), ("Culture, arts, festivals", "culture_arts_festivals"),
+        ("Religions and philosophy", "religions_philosophy"), ("Ancient and medieval history", "ancient_medieval_history"),
+    ]
+    pil = [(n, tally(pick("qwen3-4b", "final", pillar=key)), tally(pick("qwen3-1.7b", "final", pillar=key))) for n, key in pillar_keys]
+    pil.sort(key=lambda x: -x[1]["c"])
+
+    p_fresh = f"""
+<div class="page"></div>
+<h2>Results on the fresh questions</h2>
+<h3>By type of question</h3>
+{table(["Type", "4B fully correct", "4B partial", "4B wrong", "1.7B fully correct", "1.7B partial", "1.7B wrong"], cat_rows, widths=[22, 18, 9, 9, 24, 9, 9])}
+<p>Both models do much worse when a question contains a false assumption than when it is a plain factual question.</p>
+<h3>By topic: share of answers fully correct (20 questions per topic)</h3>
+{chart_topics(pil)}
+<p class="src">With only 20 questions per topic, each score could be off by about ±20 points, so only large gaps are meaningful.</p>
+"""
+
+    answers = {(e["model_key"], e["id"]): e for _, m in MODELS for e in pick(m, "final")}
+    ex_rows = []
+    for name, num in (("4B", "139"), ("4B", "024"), ("4B", "156"), ("4B", "029"), ("1.7B", "039"), ("4B", "021")):
+        e = answers[("qwen3-" + name.lower(), "eval_v3__core_factual__" + num)]
+        assert verdict(e) == "WRONG"
+        g = gold[e["id"]]
+        ex_rows.append([html.escape(g["question"]), f'<b>{name}:</b> {html.escape(e["answer"])}', html.escape(g["reference_answer"])])
+    denied = {}
+    for _, m in MODELS:
+        d = [e for e in pick(m, "final", category="core_factual") if e["answer"].lower().startswith("the premise is wrong")]
+        denied[m] = (len(d), sum(verdict(e) != "CORRECT" for e in d))
+
+    p_miss = f"""
+<div class="page"></div>
+<h2>Examples of wrong answers</h2>
+<p>These are real answers to fresh questions, copied without editing. The reference answers are the project's own.</p>
+{table(["Question", "Model's answer", "Reference answer"], ex_rows, widths=[27, 38, 35])}
+<p>Most show the confident swap: a related name, place or law given in place of the right one. The last shows a second problem, where the model
+says a true question rests on a false assumption. Of the {cats[0][1]["n"]} factual questions, all of them sound, the 4B began "The premise is wrong" on
+{denied["qwen3-4b"][0]} ({denied["qwen3-4b"][1]} of those were not fully correct) and the 1.7B on {denied["qwen3-1.7b"][0]} ({denied["qwen3-1.7b"][1]} not fully correct).
+A likely cause is the training on false-premise examples, though this has not been tested.</p>
+"""
+
+    p_limits = f"""
+<div class="page"></div>
+<h2>Limits of these results, and what comes next</h2>
+<h3>Limits</h3>
+<ul>
+<li><b>One judge.</b> All verdicts come from one AI model. In V5, a second model re-checked 29 verdicts and agreed on all of them as to pass or fail. For V6, only six "wrong" verdicts on the 1.7B were checked by hand; all six held.</li>
+<li><b>One run.</b> Each version was trained once. Chance in the choice of questions alone is about ±5 to ±7 points on 200 questions.</li>
+<li><b>Original questions run high.</b> Training was shaped by earlier failures on them. Before V6, 23 training items that nearly copied test or development questions were removed; V5 and earlier were trained without that clean-up. In V4, the stage to keep was chosen using the original questions themselves.</li>
+<li><b>Fresh questions test taught facts only.</b> They do not show how the models do on Sri Lankan topics they were never taught.</li>
+<li><b>Unknown.</b> V5 was never scored on the fresh questions, so the V5 to V6 change on new questions cannot be stated.</li>
+</ul>
+<h3>What V5 had already shown</h3>
+<p>The same V5 answers score very differently depending on how they are graded. This is why the goal is set on the AI judge's "fully correct".
+For the 4B, most V5 misses had the main fact right but were incomplete or added a false detail; the 1.7B more often did not know the fact.</p>
+{chart_graders()}
+<h3>What next</h3>
+<p>Memory alone looks unlikely to reach 90% on new questions: the 4B is {90 - f4["pct"]:.1f} points short and the 1.7B {90 - f17["pct"]:.1f}.
+An earlier expectation that the 4B could get there from memory has not held. Two steps are proposed:</p>
+<ol>
+<li>Sort the wrong answers on the fresh set by cause: fact never learned, look-alike swap, sound question rejected, or extra false detail.</li>
+<li>Add a look-up step, so that the model is given the relevant facts to read before it answers. This changes the test from memory alone, and results should be reported that way.</li>
+</ol>
+<p>Once the fresh questions have been used to guide changes they are no longer fresh, so a new unseen set will be needed for the next version.</p>
+"""
+
+    per_version = []
+    for lab, e in (("V3 1.7B", s_v3_17), ("V3 4B", s_v3_4), ("V4 1.7B", s_v4_17), ("V4 4B", s_v4_4), ("V5 1.7B", s_v5_17), ("V5 4B", s_v5_4)):
+        b = e["eval_200"]["by_eval_set"]
+        per_version.append([lab, frac(comb(e)), set_cell(b, "eval_v1"), set_cell(b, "eval_v2")])
+    b2 = s_v2["by_eval_set"]
+    per_version.insert(0, ["V2 1.5B", frac(s_v2["combined_200"]), set_cell(b2, "eval_v1"), set_cell(b2, "eval_v2")])
+
+    p_app = f"""
+<div class="page"></div>
+<h2>Appendix: method notes and sources</h2>
+<h3>Keyword score detail, original questions (answers passed)</h3>
+{table(["Model", "All 200", "First set (50)", "Second set (150)"], per_version, widths=[22, 34, 22, 22])}
+<p class="src">V2 to V5 use the original grader. V2 was also run a second time on different hardware and scored 96/200 (48.0%); the table shows the run that shares its set-up with the earlier baselines.</p>
+<h3>Method</h3>
+<ul>
+<li>V6 was trained on 1 and 2 January 2027. Question-and-answer tuning used a small add-on layer (LoRA, rank 64); pretraining updated the whole model.</li>
+<li>V6 verdicts were given by Claude Sonnet during training. V5 was judged by Claude Sonnet after training.</li>
+<li>All percentages are answers passed divided by questions asked.</li>
+</ul>
+<h3>Data sources, as paths in the project folder</h3>
+{table(["Figures", "File or folder"], [
+    ["V2 to V5 keyword scores", "data/eval/reports/ (evaluation summaries and rescoring)"],
+    ["V5 verdicts", "data/eval/reports/judged_qwen3-*_v5.json; ACCURACY_REPORT_V5_JUDGED.md"],
+    ["V6 answers, stages, timings", "dashboard/runs/v6_20270101_203602/events.jsonl"],
+    ["V6 verdicts", "dashboard/runs/v6_20270101_203602/verdicts.jsonl"],
+    ["Fresh questions", "data/eval/sri_lanka_eval_v3.jsonl"],
+    ["Data quality, facts, compute units", "PROJECT_CONTEXT.md; dashboard/runs/datacheck_20270101_230004/"]], widths=[30, 70])}
 """
 
     return (
         '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
         "<title>SRI-LANKA-GPT Accuracy Report, V2 to V6</title>"
         '<meta name="author" content="Shimrith Raj">'
-        f"<style>{css}</style></head><body>{p1}{p2}{p3}{p5}{p_v6}{p_src}</body></html>"
+        f"<style>{css}</style></head><body>{title}{summary}{terms}{progress}{p_results}{p_train}{p_fresh}{p_miss}{p_limits}{p_app}</body></html>"
     )
 
 
