@@ -300,10 +300,11 @@ class ModelEngine:
                     "quantization_config": bnb_cfg,
                     "device_map": "auto" if self.device == "cuda" else "cpu",
                     "low_cpu_mem_usage": True,
+                    "use_kernels": False,
                 }
                 if max_mem:
                     kwargs["max_memory"] = max_mem
-                merged = AutoModelForCausalLM.from_pretrained(str(ADAPTER_DIR), **kwargs)
+                merged =AutoModelForCausalLM.from_pretrained(str(ADAPTER_DIR), **kwargs)
                 merged.eval()
                 self.base_model_id = str(ADAPTER_DIR)
                 self.model = merged
@@ -496,6 +497,9 @@ class ModelEngine:
 
         def run_generate() -> None:
             try:
+                if mode == "base" and not hasattr(self.model, "disable_adapter"):
+                    raise RuntimeError("Base-model comparison isn't available for merged V6 models "
+                                       "(the fine-tuning is baked into the weights). Use the fine-tuned mode.")
                 ctx = self.model.disable_adapter() if mode == "base" else nullcontext()
                 with self.gen_lock, torch.inference_mode(), ctx:
                     self.model.generate(**gen_kwargs)

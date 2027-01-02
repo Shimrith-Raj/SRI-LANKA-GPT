@@ -262,3 +262,7 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - On the 170 factual v3 questions, the 4B began "The premise is wrong" 13 times and the 1.7B 14 times. The false-premise training is a likely cause.
   - The 1.7B's v3 score is 41.2% on factual questions and 16.7% on false-premise questions.
 - `app.py` now loads V6 merged model folders (`models/merged_qwen3-{4b,1.7b}_v6`, no `adapter_config.json`) in 4-bit NF4 and prefers the V6 4B.
+- **Local test (2027-01-02):**
+  - Both merged V6 models are in `models/merged_qwen3-{1.7b,4b}_v6`, git-ignored. They were downloaded from Drive; the zips are in `~/Downloads`.
+  - `python app.py` opens http://127.0.0.1:7861 with the V6 4B by default. It runs in 4-bit on the RTX 3050, using about 2.5 GB of VRAM at about 6–7 tokens/s.
+  - Base mode and side-by-side compare are not available for merged V6 models. The page shows an error instead.
