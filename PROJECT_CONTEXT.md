@@ -220,7 +220,19 @@ Full V4 details & question-by-question breakdown: `ACCURACY_REPORT.md` and `data
   - The gap between v3 and the old 200 is contamination from tuning against the old 200; v3 is the honest score.
   - A hand check of 6 v3 WRONG answers agreed with the judge every time. The model still confuses taught facts (Fort Frederick → "Dutch Reformed Church", 9th → 10th president, '43 Group → "Impresario Club").
   - The 1.7B is far from 90% closed-book, so per the plan it needs Phase 4 (lookup) for 90%.
-- **Qwen3-4B:** CPT started ~21:58 UTC at ~0.75 it/s (4,314 steps, ~95 min), followed by SFT/RPO/GRPO/eval.
+- **Qwen3-4B finished** (143.5 min; CPT ~95 min in pure bf16). The dev-80 winner is **SFT**. Live Sonnet judge, fully correct:
+
+  | Set | Fully correct | Keyword |
+  |---|---|---|
+  | **eval v3 (fresh 200)** | **100/200 = 50.0%** (24 partial, 76 wrong) | 61.5% |
+  | v1+v2 (old 200) | 163/200 = 81.5% (v1 43/50, v2 120/150; V5 judged 62%) | 82.0% |
+  | dev-80 | 57/80 = 71.3% | 78.8% |
+
+  - Per stage on dev-80: sft_epoch1 51, sft_epoch2 54, sft_soup 53, sft 57, rpo 53, grpo 55.
+  - On v3, core factual is 54.7% but false premise only 23.3%.
+- **Run cost:** about 36.6 Colab units (141.4 → 104.8). The runtime was disconnected and deleted after the zip cell.
+- **On Drive** (`MyDrive/SRI-LANKA-GPT-V6`): `eval_full_v6_both.zip` (0.5 MB), `merged_qwen3-1.7b_v6.zip` (3.22 GB) and `merged_qwen3-4b_v6.zip` (7.50 GB).
+- **Verdict:** neither model reaches 90% closed-book on fresh questions (4B 50%, 1.7B 37.5%).
 - Confirm all scores with `scripts/benchmark_v6.py` once the eval JSONs are on Drive.
 
 ## Dashboard redesign and per-model fix (2027-01-02)
